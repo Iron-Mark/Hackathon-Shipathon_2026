@@ -184,8 +184,9 @@ class GameSession extends ChangeNotifier {
     _saveCorrupt = false;
     _phase = SessionPhase.menu;
     try {
-      await _saveChain;
-      await _saveRepository.clear();
+      final clear = _saveChain.then((_) => _saveRepository.clear());
+      _saveChain = clear.then<void>((_) {}, onError: (Object _) {});
+      await clear;
       _saveError = null;
     } catch (e) {
       _saveError = 'Progress could not be cleared: $e';

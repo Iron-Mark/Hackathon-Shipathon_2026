@@ -74,6 +74,33 @@ void main() {
     session.dispose();
   });
 
+  test(
+    'a new game started during reset is saved after progress is cleared',
+    () async {
+      final repository = _PendingSaveAndClearRepository();
+      final session = GameSession(
+        contentRepository: ContentRepository.preloaded(loadTestContent()),
+        saveRepository: repository,
+      );
+      await session.initialize();
+      session.startNewGame();
+      await repository.firstSaveStarted.future;
+
+      final reset = session.resetSave();
+      repository.allowFirstSave.complete();
+      await repository.clearStarted.future;
+
+      session.startNewGame();
+      repository.allowClear.complete();
+      await reset;
+      await repository.secondSaveStarted.future;
+
+      expect(repository.stored, isNotNull);
+      expect(repository.stored?.player.xp, session.player.xp);
+      session.dispose();
+    },
+  );
+
   test('travel cannot restore a save after a reset', () async {
     final bundle = _DelayedDistrictBundle();
     final repository = _MemorySaveRepository();
@@ -150,6 +177,37 @@ class _PendingSaveRepository implements SaveRepository {
   @override
   Future<void> clear() async {
     clearCalls++;
+    stored = null;
+  }
+}
+
+class _PendingSaveAndClearRepository implements SaveRepository {
+  final firstSaveStarted = Completer<void>();
+  final allowFirstSave = Completer<void>();
+  final clearStarted = Completer<void>();
+  final allowClear = Completer<void>();
+  final secondSaveStarted = Completer<void>();
+  SaveGame? stored;
+  var _saveCalls = 0;
+
+  @override
+  Future<SaveGame?> load() async => stored;
+
+  @override
+  Future<void> save(SaveGame save) async {
+    if (++_saveCalls == 1) {
+      firstSaveStarted.complete();
+      await allowFirstSave.future;
+    } else {
+      secondSaveStarted.complete();
+    }
+    stored = save;
+  }
+
+  @override
+  Future<void> clear() async {
+    clearStarted.complete();
+    await allowClear.future;
     stored = null;
   }
 }
