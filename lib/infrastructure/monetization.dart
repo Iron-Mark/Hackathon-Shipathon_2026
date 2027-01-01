@@ -147,8 +147,8 @@ class RevenueCatMonetizationService extends MonetizationService {
   RevenueCatMonetizationService({
     required this.apiKey,
     this.entitlementId = 'supporter',
-    SharedPreferencesAsync? preferences,
-  }) : _preferences = preferences;
+    this._preferences,
+  });
 
   static const cacheKey = 'iron_ascent.entitlement.premium';
 
