@@ -35,13 +35,14 @@ class IronBreakpoints {
 }
 
 ThemeData buildIronTheme() {
+  const errorColor = Color(0xFFD9645A);
   const scheme = ColorScheme.dark(
     primary: IronColors.accent,
     onPrimary: Colors.white,
     secondary: IronColors.accentBright,
     surface: IronColors.surface,
     onSurface: IronColors.text,
-    error: Color(0xFFD9645A),
+    error: errorColor,
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -121,6 +122,42 @@ ThemeData buildIronTheme() {
       style: TextButton.styleFrom(
         foregroundColor: IronColors.accentBright,
         minimumSize: const Size(48, 44),
+      ),
+    ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: IronColors.text,
+        minimumSize: const Size(48, 48),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: IronColors.surfaceRaised,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: IronSpacing.m,
+        vertical: IronSpacing.m,
+      ),
+      labelStyle: const TextStyle(color: IronColors.textMuted),
+      hintStyle: const TextStyle(color: IronColors.textMuted),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: IronColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: IronColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: IronColors.accentBright, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: errorColor),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: errorColor, width: 2),
       ),
     ),
     switchTheme: SwitchThemeData(

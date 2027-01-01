@@ -73,6 +73,18 @@ flutter:
     - assets/data/knowledge/
     - assets/models/
     - assets/audio/
+    - docs/demo/img/
+    - docs/demo/favicon.png
+    - web/icons/
+    - web/favicon.png
+    - android/app/src/main/res/mipmap-hdpi/ic_launcher.png
+    - android/app/src/main/res/mipmap-mdpi/ic_launcher.png
+    - android/app/src/main/res/mipmap-xhdpi/ic_launcher.png
+    - android/app/src/main/res/mipmap-xxhdpi/ic_launcher.png
+    - android/app/src/main/res/mipmap-xxxhdpi/ic_launcher.png
+    - ios/Runner/Assets.xcassets/AppIcon.appiconset/
+    - ios/Runner/Assets.xcassets/LaunchImage.imageset/
+    - macos/Runner/Assets.xcassets/AppIcon.appiconset/
     - flutter_scene_generated/
 
   # To add assets to your application, add an assets section, like this:

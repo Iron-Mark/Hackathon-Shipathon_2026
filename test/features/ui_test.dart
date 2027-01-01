@@ -200,8 +200,9 @@ void main() {
       expect(checkboxes, findsNWidgets(3));
       expect(tester.widget<Checkbox>(checkboxes.at(2)).onChanged, isNull);
 
-      await tester.tap(find.text('Incline Dumbbell Press'));
+      await tester.tap(checkboxes.first);
       await tester.pump();
+      expect(session.selection.exerciseIds, [incline]);
       await tester.tap(find.text('Machine Chest Press'));
       await tester.pump();
       expect(find.text('Exercise count  2 / 3'), findsOneWidget);
@@ -247,6 +248,24 @@ void main() {
   });
 
   group('Training scoring', () {
+    testWidgets('start button does not also trigger the screen tap action', (
+      tester,
+    ) async {
+      final session = await buildTestSession();
+      await tester.pumpWidget(
+        wrap(session, const TrainingScreen(exerciseId: incline)),
+      );
+
+      await tester.tap(find.text('START SET'));
+      await tester.pump();
+
+      for (final rating in RepRating.values) {
+        expect(find.text(rating.label), findsNothing);
+      }
+
+      await tester.pumpWidget(const SizedBox());
+    });
+
     test('rates reps by distance from the control zone', () {
       expect(rateRep(0.5, 0.5, 0.1), RepRating.clean);
       expect(rateRep(0.54, 0.5, 0.1), RepRating.clean);

@@ -178,61 +178,36 @@ class _ExerciseChoice extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     return Padding(
       padding: const EdgeInsets.only(bottom: IronSpacing.s),
-      child: Semantics(
-        label: discovered
-            ? '${exercise.name}, ${exercise.movementRole.label}'
-            : 'Undiscovered exercise',
-        checked: selected,
-        enabled: enabled,
-        child: InkWell(
-          onTap: enabled ? onChanged : null,
-          borderRadius: BorderRadius.circular(IronRadius.panel),
-          child: IronPanel(
-            accent: selected,
-            opacity: discovered ? 0.9 : 0.5,
-            child: Row(
-              children: [
-                Checkbox(
-                  value: selected,
-                  onChanged: enabled ? (_) => onChanged() : null,
-                  activeColor: IronColors.accent,
-                ),
-                const SizedBox(width: IronSpacing.s),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        discovered ? exercise.name : '???',
-                        style: text.titleMedium?.copyWith(
-                          color: discovered
-                              ? IronColors.text
-                              : IronColors.locked,
-                        ),
-                      ),
-                      Text(
-                        discovered
-                            ? exercise.summary
-                            : 'Inspect this station in the gym to unlock it.',
-                        style: text.bodySmall?.copyWith(
-                          color: IronColors.textMuted,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: IronSpacing.s),
-                if (discovered)
-                  RoleChip(isPress: exercise.movementRole == MovementRole.press)
-                else
-                  const IronIcon(
+      child: IronPanel(
+        accent: selected,
+        opacity: discovered ? 0.9 : 0.5,
+        child: CheckboxListTile(
+          value: selected,
+          onChanged: enabled ? (_) => onChanged() : null,
+          controlAffinity: ListTileControlAffinity.leading,
+          contentPadding: EdgeInsets.zero,
+          activeColor: IronColors.accent,
+          title: Text(
+            discovered ? exercise.name : '???',
+            style: text.titleMedium?.copyWith(
+              color: discovered ? IronColors.text : IronColors.locked,
+            ),
+          ),
+          subtitle: Text(
+            discovered
+                ? exercise.summary
+                : 'Inspect this station in the gym to unlock it.',
+            style: text.bodySmall?.copyWith(color: IronColors.textMuted),
+          ),
+          secondary: discovered
+              ? RoleChip(isPress: exercise.movementRole == MovementRole.press)
+              : const ExcludeSemantics(
+                  child: IronIcon(
                     IronIconKind.locked,
                     size: 18,
                     color: IronColors.locked,
                   ),
-              ],
-            ),
-          ),
+                ),
         ),
       ),
     );

@@ -188,9 +188,24 @@ class _MenuBody extends StatelessWidget {
                     child: const Text('NEW GAME'),
                   ),
             const SizedBox(height: IronSpacing.m),
-            OutlinedButton(
-              onPressed: () => Navigator.of(context).pushNamed(Routes.settings),
-              child: const Text('SETTINGS'),
+            Wrap(
+              alignment: WrapAlignment.center,
+              spacing: IronSpacing.s,
+              runSpacing: IronSpacing.s,
+              children: [
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(Routes.settings),
+                  icon: const Icon(Icons.settings_outlined, size: 18),
+                  label: const Text('SETTINGS'),
+                ),
+                OutlinedButton.icon(
+                  onPressed: () =>
+                      Navigator.of(context).pushNamed(Routes.assets),
+                  icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                  label: const Text('ASSET LIBRARY'),
+                ),
+              ],
             ),
             const SizedBox(height: IronSpacing.m),
             TextButton(
