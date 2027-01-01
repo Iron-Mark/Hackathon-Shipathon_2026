@@ -29,7 +29,7 @@ jobs:
       - name: Set up Flutter
         uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
         with:
-          flutter-version: "3.50.0"
+          flutter-version: "3.47.2"
           channel: stable
           cache: true
 
@@ -41,6 +41,13 @@ jobs:
 
       - name: Test
         run: flutter test
+
+      - name: Set up Flutter for web content hashing
+        uses: subosito/flutter-action@1a449444c387b1966244ae4d4f8c696479add0b2 # v2
+        with:
+          flutter-version: "3.50.0"
+          channel: stable
+          cache: true
 
       - name: Build web
         run: flutter build web --release --web-content-hash --no-web-resources-cdn
