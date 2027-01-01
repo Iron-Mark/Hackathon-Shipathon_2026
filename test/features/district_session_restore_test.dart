@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/application/game_session.dart';
 import 'package:iron_ascent/data/content_repository.dart';
-import 'package:iron_ascent/data/save_codec.dart';
 import 'package:iron_ascent/domain/districts/cardio_run_rules.dart';
 import 'package:iron_ascent/domain/districts/macro_market_rules.dart';
 import 'package:iron_ascent/domain/districts/mobility_temple_rules.dart';
@@ -18,7 +17,6 @@ import 'package:iron_ascent/features/districts/recovery_house_screen.dart';
 import 'package:iron_ascent/features/districts/strength_yard_screen.dart';
 
 import '../support/test_app.dart';
-import '../support/test_content.dart';
 
 void main() {
   testWidgets('Cardio Run restores its record after save initialization', (
@@ -150,9 +148,9 @@ Future<void> _expectSavedRecordLoads(
 }
 
 class _DelayedSaveRepository implements SaveRepository {
-  _DelayedSaveRepository(this.save);
+  _DelayedSaveRepository(this.initialSave);
 
-  final SaveGame save;
+  final SaveGame initialSave;
   final loadStarted = Completer<void>();
   final allowLoad = Completer<void>();
 
@@ -160,7 +158,7 @@ class _DelayedSaveRepository implements SaveRepository {
   Future<SaveGame?> load() async {
     loadStarted.complete();
     await allowLoad.future;
-    return save;
+    return initialSave;
   }
 
   @override

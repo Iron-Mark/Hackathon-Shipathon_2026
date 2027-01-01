@@ -245,6 +245,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _restoreBackup(BuildContext context) async {
     final session = GameScope.sessionOf(context);
+    final messenger = ScaffoldMessenger.of(context);
     final save = _parseBackup(session);
     if (save == null) return;
 
@@ -281,10 +282,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       return;
     }
 
-    if (!mounted) return;
+    if (!mounted || !messenger.mounted) return;
     _backupController.clear();
     setState(() => _restoreError = null);
-    ScaffoldMessenger.of(context).showSnackBar(
+    messenger.showSnackBar(
       const SnackBar(content: Text('Save restored on this device.')),
     );
   }

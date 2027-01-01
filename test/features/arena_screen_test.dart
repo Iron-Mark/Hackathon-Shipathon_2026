@@ -3,13 +3,11 @@ import 'dart:async';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/application/game_session.dart';
 import 'package:iron_ascent/data/content_repository.dart';
-import 'package:iron_ascent/data/save_codec.dart';
 import 'package:iron_ascent/domain/districts/arena_rules.dart';
 import 'package:iron_ascent/domain/player.dart';
 import 'package:iron_ascent/features/districts/arena_screen.dart';
 
 import '../support/test_app.dart';
-import '../support/test_content.dart';
 
 void main() {
   testWidgets('loads the Arena record after async save initialization', (
@@ -51,9 +49,9 @@ void main() {
 }
 
 class _DelayedSaveRepository implements SaveRepository {
-  _DelayedSaveRepository(this.save);
+  _DelayedSaveRepository(this.initialSave);
 
-  final SaveGame save;
+  final SaveGame initialSave;
   final loadStarted = Completer<void>();
   final allowLoad = Completer<void>();
 
@@ -61,7 +59,7 @@ class _DelayedSaveRepository implements SaveRepository {
   Future<SaveGame?> load() async {
     loadStarted.complete();
     await allowLoad.future;
-    return save;
+    return initialSave;
   }
 
   @override
