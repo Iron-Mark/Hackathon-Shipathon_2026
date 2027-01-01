@@ -112,6 +112,7 @@ export async function buildWebPwa(webRoot) {
 
     for (const filePath of await filesBelow(directoryPath)) {
       const url = filePath.slice(root.length + 1).split(sep).join('/');
+      if (directory === 'canvaskit' && url.endsWith('.symbols')) continue;
       if (!listedUrls.has(url)) {
         throw new Error(`Offline asset is absent from precache manifest: ${url}`);
       }

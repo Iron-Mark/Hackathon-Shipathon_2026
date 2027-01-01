@@ -145,6 +145,10 @@ async function main() {
     ];
 
     await writeFixture(fixtureRoot, entries);
+    await writeFile(
+      resolve(fixtureRoot, 'canvaskit/canvaskit.js.symbols'),
+      'debug symbols',
+    );
     const first = await buildWebPwa(fixtureRoot);
     const workerPath = resolve(fixtureRoot, 'service-worker.js');
     const firstWorker = await readFile(workerPath, 'utf8');
