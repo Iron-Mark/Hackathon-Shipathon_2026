@@ -45,6 +45,10 @@ class _GameScreenState extends State<GameScreen> {
   bool _panelOpen = false;
   bool _initialized = false;
   bool _watchdogListening = false;
+  bool _sceneReady = false;
+  int _loadCompleted = 0;
+  int _loadTotal = 0;
+  String _loadStatus = 'Preparing the gym';
 
   @override
   void didChangeDependencies() {
@@ -79,16 +83,37 @@ class _GameScreenState extends State<GameScreen> {
 
   Future<void> _loadRuntime(GameRuntime runtime) async {
     try {
-      await runtime.load();
-      _watchdog.install();
-      if (!_watchdogListening) {
-        _watchdog.contextLost.addListener(_onContextLost);
-        _watchdogListening = true;
-      }
+      await runtime.load(
+        onRendererReady: () {
+          if (!mounted || !identical(_runtime, runtime)) return;
+          _installWatchdog();
+        },
+        onProgress: (completed, total, status) {
+          if (!mounted || !identical(_runtime, runtime)) return;
+          setState(() {
+            _loadCompleted = completed;
+            _loadTotal = total;
+            _loadStatus = status;
+          });
+        },
+        onFirstSceneReady: () async {
+          if (!mounted || !identical(_runtime, runtime)) return;
+          setState(() => _sceneReady = true);
+          await WidgetsBinding.instance.endOfFrame;
+        },
+      );
     } catch (e, s) {
       debugPrint('Gym scene failed to load: $e\n$s');
       if (identical(_runtime, runtime)) _loadError = e;
     }
+  }
+
+  void _installWatchdog() {
+    _watchdog.install();
+    if (_watchdogListening) return;
+    _watchdog.contextLost.addListener(_onContextLost);
+    _watchdogListening = true;
+    if (_watchdog.contextLost.value) _onContextLost();
   }
 
   void _onSessionChanged() {
@@ -106,6 +131,10 @@ class _GameScreenState extends State<GameScreen> {
           _recoverTimer?.cancel();
           _recoverTimer = null;
           runtime.dispose();
+          _sceneReady = false;
+          _loadCompleted = 0;
+          _loadTotal = 0;
+          _loadStatus = 'Preparing the gym';
           _runtime = _createRuntime(district);
           _loadError = null;
           _tickErrorReported = false;
@@ -333,18 +362,27 @@ class _GameScreenState extends State<GameScreen> {
       body: FutureBuilder<void>(
         future: _load,
         builder: (context, snapshot) {
-          if (snapshot.connectionState != ConnectionState.done) {
-            return const _LoadingView();
-          }
+          final loading = snapshot.connectionState != ConnectionState.done;
           if (_loadError != null) return _ErrorView(error: _loadError!);
           if (_watchdog.contextLost.value) return const _RecoveringView();
-          return _buildGame(context, session);
+          if (loading && !_sceneReady) {
+            return _LoadingView(
+              completed: _loadCompleted,
+              total: _loadTotal,
+              status: _loadStatus,
+            );
+          }
+          return _buildGame(context, session, loading: loading);
         },
       ),
     );
   }
 
-  Widget _buildGame(BuildContext context, GameSession session) {
+  Widget _buildGame(
+    BuildContext context,
+    GameSession session, {
+    required bool loading,
+  }) {
     final runtime = _runtime!;
     final feedback = _feedback!;
     final compact = IronBreakpoints.isCompact(context);
@@ -361,14 +399,14 @@ class _GameScreenState extends State<GameScreen> {
 
     return Focus(
       focusNode: _focus,
-      autofocus: true,
-      onKeyEvent: _onKey,
+      autofocus: !loading,
+      onKeyEvent: loading ? null : _onKey,
       onFocusChange: (has) {
         if (!has) runtime.keyboard.release();
       },
       child: GestureDetector(
         behavior: HitTestBehavior.translucent,
-        onTap: () => _focus.requestFocus(),
+        onTap: loading ? null : () => _focus.requestFocus(),
         child: Stack(
           fit: StackFit.expand,
           children: [
@@ -390,148 +428,164 @@ class _GameScreenState extends State<GameScreen> {
               pixelRatio: pixelRatio,
               onTick: (_, dt) => _safeTick(runtime, dt),
             ),
-            // HUD (rebuilds on application state only).
-            SafeArea(
-              child: Padding(
-                padding: padding,
-                child: ListenableBuilder(
-                  listenable: session,
-                  builder: (context, _) {
-                    if (!session.isPlaying) return const SizedBox.shrink();
-                    final quest = QuestTracker(
-                      session: session,
-                      compact: compact,
-                      onOpenSessionBuilder: () => _openRoute(Routes.session),
-                    );
-                    final status = Column(
-                      crossAxisAlignment: CrossAxisAlignment.end,
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        ConditionPanel(
-                          condition: session.condition,
-                          level: session.player.level,
-                          xp: session.player.xp,
-                          compact: compact,
-                          onMenu: _openPauseMenu,
-                        ),
-                        ListenableBuilder(
-                          listenable: feedback,
-                          builder: (context, _) =>
-                              ToastColumn(feedback: feedback),
-                        ),
-                        if (session.saveError != null)
-                          Padding(
-                            padding: const EdgeInsets.only(top: IronSpacing.s),
-                            child: IronPanel(
-                              accent: true,
-                              padding: const EdgeInsets.all(IronSpacing.s),
-                              child: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  Text(
-                                    session.saveError!,
-                                    style: Theme.of(
-                                      context,
-                                    ).textTheme.bodySmall,
-                                  ),
-                                  TextButton(
-                                    onPressed: session.retrySave,
-                                    child: const Text('RETRY'),
-                                  ),
-                                ],
-                              ),
-                            ),
+            if (loading)
+              _SceneLoadingOverlay(
+                completed: _loadCompleted,
+                total: _loadTotal,
+                status: _loadStatus,
+              )
+            else
+              // HUD (rebuilds on application state only).
+              SafeArea(
+                child: Padding(
+                  padding: padding,
+                  child: ListenableBuilder(
+                    listenable: session,
+                    builder: (context, _) {
+                      if (!session.isPlaying) return const SizedBox.shrink();
+                      final quest = QuestTracker(
+                        session: session,
+                        compact: compact,
+                        onOpenSessionBuilder: () => _openRoute(Routes.session),
+                      );
+                      final status = Column(
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          ConditionPanel(
+                            condition: session.condition,
+                            level: session.player.level,
+                            xp: session.player.xp,
+                            compact: compact,
+                            onMenu: _openPauseMenu,
                           ),
-                      ],
-                    );
-                    return Stack(
-                      children: [
-                        // Wide: quest top-left, status top-right. Compact:
-                        // status first, quest stacked beneath so the panels
-                        // never overlap.
-                        Align(
-                          alignment: Alignment.topCenter,
-                          child: compact
-                              ? Column(
+                          ListenableBuilder(
+                            listenable: feedback,
+                            builder: (context, _) =>
+                                ToastColumn(feedback: feedback),
+                          ),
+                          if (session.saveError != null)
+                            Padding(
+                              padding: const EdgeInsets.only(
+                                top: IronSpacing.s,
+                              ),
+                              child: IronPanel(
+                                accent: true,
+                                padding: const EdgeInsets.all(IronSpacing.s),
+                                child: Row(
                                   mainAxisSize: MainAxisSize.min,
-                                  crossAxisAlignment:
-                                      CrossAxisAlignment.stretch,
                                   children: [
-                                    Align(
-                                      alignment: Alignment.topRight,
-                                      child: status,
+                                    Text(
+                                      session.saveError!,
+                                      style: Theme.of(
+                                        context,
+                                      ).textTheme.bodySmall,
                                     ),
-                                    const SizedBox(height: IronSpacing.s),
-                                    Align(
-                                      alignment: Alignment.topLeft,
-                                      child: quest,
+                                    TextButton(
+                                      onPressed: session.retrySave,
+                                      child: const Text('RETRY'),
                                     ),
                                   ],
-                                )
-                              : Row(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [quest, const Spacer(), status],
                                 ),
-                        ),
-                        Align(
-                          alignment: Alignment.bottomCenter,
-                          child: Padding(
-                            padding: EdgeInsets.only(bottom: touch ? 120 : 0),
-                            child:
-                                ValueListenableBuilder<InteractableDefinition?>(
-                                  valueListenable: runtime.target,
-                                  builder: (context, target, _) =>
-                                      InteractionPrompt(
-                                        target: target,
-                                        discovered:
-                                            target != null &&
-                                            session.player.hasDiscovered(
-                                              target.targetId,
-                                            ),
-                                        controlHints:
-                                            session.settings.controlHints,
-                                        touch: touch,
+                              ),
+                            ),
+                        ],
+                      );
+                      return Stack(
+                        children: [
+                          // Wide: quest top-left, status top-right. Compact:
+                          // status first, quest stacked beneath so the panels
+                          // never overlap.
+                          Align(
+                            alignment: Alignment.topCenter,
+                            child: compact
+                                ? Column(
+                                    mainAxisSize: MainAxisSize.min,
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.stretch,
+                                    children: [
+                                      Align(
+                                        alignment: Alignment.topRight,
+                                        child: status,
                                       ),
-                                ),
+                                      const SizedBox(height: IronSpacing.s),
+                                      Align(
+                                        alignment: Alignment.topLeft,
+                                        child: quest,
+                                      ),
+                                    ],
+                                  )
+                                : Row(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [quest, const Spacer(), status],
+                                  ),
                           ),
-                        ),
-                        if (touch)
                           Align(
                             alignment: Alignment.bottomCenter,
-                            child:
-                                ValueListenableBuilder<InteractableDefinition?>(
-                                  valueListenable: runtime.target,
-                                  builder: (context, target, _) =>
-                                      TouchControls(
-                                        onJoystick: runtime.touch.onJoystick,
-                                        onInteract: runtime.input.pressInteract,
-                                        hasTarget: target != null,
-                                        actionLabel: _actionLabel(
-                                          target,
-                                          session,
+                            child: Padding(
+                              padding: EdgeInsets.only(bottom: touch ? 120 : 0),
+                              child:
+                                  ValueListenableBuilder<
+                                    InteractableDefinition?
+                                  >(
+                                    valueListenable: runtime.target,
+                                    builder: (context, target, _) =>
+                                        InteractionPrompt(
+                                          target: target,
+                                          discovered:
+                                              target != null &&
+                                              session.player.hasDiscovered(
+                                                target.targetId,
+                                              ),
+                                          controlHints:
+                                              session.settings.controlHints,
+                                          touch: touch,
                                         ),
-                                      ),
-                                ),
+                                  ),
+                            ),
                           ),
-                      ],
-                    );
-                  },
+                          if (touch)
+                            Align(
+                              alignment: Alignment.bottomCenter,
+                              child:
+                                  ValueListenableBuilder<
+                                    InteractableDefinition?
+                                  >(
+                                    valueListenable: runtime.target,
+                                    builder: (context, target, _) =>
+                                        TouchControls(
+                                          onJoystick: runtime.touch.onJoystick,
+                                          onInteract:
+                                              runtime.input.pressInteract,
+                                          hasTarget: target != null,
+                                          actionLabel: _actionLabel(
+                                            target,
+                                            session,
+                                          ),
+                                        ),
+                                  ),
+                            ),
+                        ],
+                      );
+                    },
+                  ),
                 ),
               ),
-            ),
-            // Centered feedback cards.
-            ListenableBuilder(
-              listenable: feedback,
-              builder: (context, _) {
-                final card = feedback.current;
-                if (card == null) return const SizedBox.shrink();
-                return FeedbackCardView(
-                  card: card,
-                  onDismiss: feedback.dismissCard,
-                  reducedMotion: feedback.reducedMotion,
-                );
-              },
-            ),
+            if (!loading)
+              // Centered feedback cards.
+              ListenableBuilder(
+                listenable: feedback,
+                builder: (context, _) {
+                  final card = feedback.current;
+                  if (card == null) return const SizedBox.shrink();
+                  return FeedbackCardView(
+                    card: card,
+                    onDismiss: feedback.dismissCard,
+                    reducedMotion: feedback.reducedMotion,
+                  );
+                },
+              ),
           ],
         ),
       ),
@@ -577,30 +631,140 @@ class _RecoveringView extends StatelessWidget {
 }
 
 class _LoadingView extends StatelessWidget {
-  const _LoadingView();
+  const _LoadingView({
+    required this.completed,
+    required this.total,
+    required this.status,
+  });
+
+  final int completed;
+  final int total;
+  final String status;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Text('IRON ASCENT', style: text.headlineMedium),
-          const SizedBox(height: IronSpacing.m),
-          const SizedBox(
-            width: 220,
-            child: LinearProgressIndicator(color: IronColors.accent),
+    return ColoredBox(
+      color: IronColors.background,
+      child: SafeArea(
+        child: Center(
+          child: Semantics(
+            liveRegion: true,
+            label: 'Loading district: $status',
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Image.asset(
+                  'web/icons/Icon-512.png',
+                  width: 76,
+                  height: 76,
+                  excludeFromSemantics: true,
+                ),
+                const SizedBox(height: IronSpacing.l),
+                Text('IRON ASCENT', style: text.titleLarge),
+                const SizedBox(height: IronSpacing.s),
+                _LoadingProgress(
+                  completed: completed,
+                  total: total,
+                  status: status,
+                ),
+              ],
+            ),
           ),
-          const SizedBox(height: IronSpacing.m),
-          Text('Loading district...', style: text.bodyMedium),
-          const SizedBox(height: IronSpacing.xl),
-          Text(
-            'More exercises do not automatically mean better training.',
-            style: text.bodySmall?.copyWith(color: IronColors.textMuted),
-          ),
-        ],
+        ),
       ),
+    );
+  }
+}
+
+class _SceneLoadingOverlay extends StatelessWidget {
+  const _SceneLoadingOverlay({
+    required this.completed,
+    required this.total,
+    required this.status,
+  });
+
+  final int completed;
+  final int total;
+  final String status;
+
+  @override
+  Widget build(BuildContext context) {
+    return SafeArea(
+      child: Align(
+        alignment: Alignment.bottomCenter,
+        child: Padding(
+          padding: const EdgeInsets.all(IronSpacing.m),
+          child: ConstrainedBox(
+            constraints: const BoxConstraints(maxWidth: 420),
+            child: Semantics(
+              liveRegion: true,
+              child: IronPanel(
+                accent: true,
+                child: _LoadingProgress(
+                  completed: completed,
+                  total: total,
+                  status: status,
+                  compact: true,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LoadingProgress extends StatelessWidget {
+  const _LoadingProgress({
+    required this.completed,
+    required this.total,
+    required this.status,
+    this.compact = false,
+  });
+
+  final int completed;
+  final int total;
+  final String status;
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: compact
+          ? CrossAxisAlignment.stretch
+          : CrossAxisAlignment.center,
+      children: [
+        Row(
+          children: [
+            Expanded(
+              child: Text(
+                status,
+                style: text.bodyMedium?.copyWith(
+                  color: compact ? null : IronColors.textMuted,
+                ),
+              ),
+            ),
+            const SizedBox(width: IronSpacing.m),
+            if (total > 0)
+              Text(
+                '$completed / $total',
+                style: text.labelMedium?.copyWith(color: IronColors.textMuted),
+              ),
+          ],
+        ),
+        const SizedBox(height: IronSpacing.s),
+        SizedBox(
+          width: compact ? double.infinity : 280,
+          child: LinearProgressIndicator(
+            value: total == 0 ? null : completed / total,
+            color: IronColors.accent,
+          ),
+        ),
+      ],
     );
   }
 }

@@ -3,6 +3,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/domain/player.dart';
 import 'package:iron_ascent/features/codex/codex_screen.dart';
 import 'package:iron_ascent/features/game/hud.dart';
+import 'package:iron_ascent/features/menu/main_menu_screen.dart';
 import 'package:iron_ascent/features/quests/quest_log_screen.dart';
 import 'package:iron_ascent/features/session/session_builder_screen.dart';
 import 'package:iron_ascent/features/settings/settings_screen.dart';
@@ -13,6 +14,35 @@ import '../support/test_app.dart';
 import '../support/test_content.dart';
 
 void main() {
+  group('Title screen', () {
+    testWidgets('introduces the game on compact and wide layouts', (
+      tester,
+    ) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+      final session = await buildTestSession(newGame: false);
+
+      await tester.pumpWidget(
+        wrap(session, const MainMenuScreen(), size: const Size(390, 844)),
+      );
+
+      expect(find.text('IRON\nASCENT'), findsOneWidget);
+      expect(find.text('Learn fitness by playing it.'), findsOneWidget);
+      expect(find.text('NEW GAME'), findsOneWidget);
+      expect(find.byType(Image), findsOneWidget);
+      expect(tester.takeException(), isNull);
+
+      tester.view.physicalSize = const Size(1280, 800);
+      await tester.pumpWidget(
+        wrap(session, const MainMenuScreen(), size: const Size(1280, 800)),
+      );
+
+      expect(find.text('NEW GAME'), findsOneWidget);
+      expect(tester.takeException(), isNull);
+    });
+  });
+
   group('HUD', () {
     testWidgets('displays player condition, level and XP with labels', (
       tester,

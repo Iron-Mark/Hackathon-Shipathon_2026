@@ -208,10 +208,12 @@ class _ContractRow extends StatelessWidget {
                     size: 18,
                     color: IronColors.success,
                   )
-                : Icon(
-                    Icons.circle_outlined,
-                    size: 16,
-                    color: IronColors.textMuted,
+                : const ExcludeSemantics(
+                    child: IronIcon(
+                      IronIconKind.circle,
+                      size: 16,
+                      color: IronColors.textMuted,
+                    ),
                   ),
           ),
           const SizedBox(width: IronSpacing.s),
@@ -318,10 +320,12 @@ class _MilestoneRow extends StatelessWidget {
                       size: 18,
                       color: IronColors.success,
                     )
-                  : Icon(
-                      Icons.circle_outlined,
-                      size: 16,
-                      color: IronColors.textMuted,
+                  : const ExcludeSemantics(
+                      child: IronIcon(
+                        IronIconKind.circle,
+                        size: 16,
+                        color: IronColors.textMuted,
+                      ),
                     ),
             ),
             const SizedBox(width: IronSpacing.s),
@@ -374,12 +378,12 @@ class _ObjectiveRow extends StatelessWidget {
                       size: 18,
                       color: IronColors.success,
                     )
-                  : Icon(
-                      current
-                          ? Icons.radio_button_checked
-                          : Icons.circle_outlined,
-                      size: 16,
-                      color: color,
+                  : ExcludeSemantics(
+                      child: IronIcon(
+                        current ? IronIconKind.radio : IronIconKind.circle,
+                        size: 16,
+                        color: color,
+                      ),
                     ),
             ),
             const SizedBox(width: IronSpacing.m),

@@ -7,6 +7,7 @@ import '../../app/theme.dart';
 import '../../application/game_session.dart';
 import '../../domain/campaign.dart';
 import '../../domain/districts/cardio_run_rules.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 const cardioRunRecordId = 'cardio_run';
@@ -276,7 +277,9 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
                       const SizedBox(height: IronSpacing.xl),
                       FilledButton.icon(
                         onPressed: canStartNow ? _start : null,
-                        icon: const Icon(Icons.directions_run),
+                        icon: const ExcludeSemantics(
+                          child: IronIcon(IronIconKind.assetCardio),
+                        ),
                         label: const Text('START RUN'),
                       ),
                     ] else if (run.isComplete) ...[
@@ -296,7 +299,9 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
                       const SizedBox(height: IronSpacing.xl),
                       FilledButton.icon(
                         onPressed: canStartNow ? _start : null,
-                        icon: const Icon(Icons.replay),
+                        icon: const ExcludeSemantics(
+                          child: IronIcon(IronIconKind.rotateLeft),
+                        ),
                         label: const Text('RUN AGAIN'),
                       ),
                     ] else ...[
@@ -381,7 +386,11 @@ class _CardioRunScreenState extends State<CardioRunScreen> {
                       const SizedBox(height: IronSpacing.l),
                       OutlinedButton.icon(
                         onPressed: _togglePause,
-                        icon: Icon(_paused ? Icons.play_arrow : Icons.pause),
+                        icon: ExcludeSemantics(
+                          child: IronIcon(
+                            _paused ? IronIconKind.play : IronIconKind.pause,
+                          ),
+                        ),
                         label: Text(_paused ? 'RESUME' : 'PAUSE'),
                       ),
                       if (_paused) ...[
@@ -458,7 +467,9 @@ class _Notice extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(Icons.info_outline, color: color, size: 20),
+            ExcludeSemantics(
+              child: IronIcon(IronIconKind.info, color: color, size: 20),
+            ),
             const SizedBox(width: IronSpacing.m),
             Expanded(
               child: Column(

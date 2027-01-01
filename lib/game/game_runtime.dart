@@ -66,10 +66,20 @@ class GameRuntime {
 
   bool get isLoaded => _loaded;
 
-  Future<void> load() async {
+  Future<void> load({
+    SceneLoadProgress? onProgress,
+    VoidCallback? onRendererReady,
+    FirstSceneReadyCallback? onFirstSceneReady,
+  }) async {
+    _setSpawnPosition();
     await Scene.initializeStaticResources();
+    onRendererReady?.call();
     world = GymWorld(district, graphicsQuality: graphicsQuality);
-    await world.build(scene);
+    await world.build(
+      scene,
+      onProgress: onProgress,
+      onFirstSceneReady: onFirstSceneReady,
+    );
     final b = district.bounds;
     collision = CollisionWorld(
       bounds: WorldBounds(b['minX']!, b['minZ']!, b['maxX']!, b['maxZ']!),
@@ -87,12 +97,16 @@ class GameRuntime {
   }
 
   void respawn() {
+    _setSpawnPosition();
+    _applyPlayerTransform();
+  }
+
+  void _setSpawnPosition() {
     _position = vm.Vector3(district.spawn.x, 0, district.spawn.z);
     _facing = vm.Vector2(0, -1);
     _yaw = math.atan2(_facing.x, _facing.y);
     _cameraPos = _desiredCameraPos();
     _cameraTarget = _desiredCameraTarget();
-    _applyPlayerTransform();
   }
 
   /// Camera-relative movement basis: screen "up" moves the player away from

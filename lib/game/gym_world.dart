@@ -15,6 +15,10 @@ import 'package:vector_math/vector_math.dart' as vm;
 import '../domain/content.dart';
 import 'asset_catalog.dart';
 
+typedef SceneLoadProgress =
+    void Function(int completed, int total, String status);
+typedef FirstSceneReadyCallback = Future<void> Function();
+
 class GymWorld {
   GymWorld(this.district, {this.graphicsQuality = 'medium'});
 
@@ -36,7 +40,24 @@ class GymWorld {
 
   static final _accent = vm.Vector4(0.95, 0.55, 0.22, 1);
 
-  Future<void> build(Scene scene) async {
+  Future<void> build(
+    Scene scene, {
+    SceneLoadProgress? onProgress,
+    FirstSceneReadyCallback? onFirstSceneReady,
+  }) async {
+    final signs = _signsForDistrict();
+    final modelCount = district.interactables.fold<int>(
+      0,
+      (count, def) => count + (AssetCatalog.stations[def.asset]?.length ?? 0),
+    );
+    final totalSteps = 1 + modelCount + 1 + signs.length;
+    var completed = 0;
+    void report(String status) {
+      completed++;
+      onProgress?.call(completed, totalSteps, status);
+    }
+
+    onProgress?.call(0, totalSteps, 'Loading the gym floor');
     scene.add(root);
     _configureLighting(scene);
 
@@ -46,7 +67,12 @@ class GymWorld {
     // frame while the camera moves.
     _disableCulling(gym);
     root.add(gym);
+    report('Gym floor ready');
+    await onFirstSceneReady?.call();
 
+    // Load the small model assets together so the visible gym shell is not
+    // blocked by a serial asset-loading chain.
+    final stationLoads = <Future<void>>[];
     for (final def in district.interactables) {
       final node = Node(name: def.id)
         ..position = vm.Vector3(def.x, 0, def.z)
@@ -66,44 +92,55 @@ class GymWorld {
         );
       }
       for (final p in placements) {
-        final model = await _load(
-          p.path,
-          fallback: () => _fallbackStation(def),
+        stationLoads.add(
+          _load(p.path, fallback: () => _fallbackStation(def)).then((model) {
+            model.position = vm.Vector3(p.dx, 0, p.dz);
+            if (p.rotationY != 0) {
+              model.rotation = vm.Quaternion.axisAngle(
+                vm.Vector3(0, 1, 0),
+                p.rotationY,
+              );
+            }
+            if (def.isNpc) {
+              _coachModel = model;
+              model.rotation = vm.Quaternion.axisAngle(
+                vm.Vector3(0, 1, 0),
+                modelFacingOffset,
+              );
+            }
+            node.add(model);
+            report('Building the gym');
+          }),
         );
-        model.position = vm.Vector3(p.dx, 0, p.dz);
-        if (p.rotationY != 0) {
-          model.rotation = vm.Quaternion.axisAngle(
-            vm.Vector3(0, 1, 0),
-            p.rotationY,
-          );
-        }
-        if (def.isNpc) {
-          _coachModel = model;
-          // The coach faces the entrance / camera side (+Z).
-          model.rotation = vm.Quaternion.axisAngle(
-            vm.Vector3(0, 1, 0),
-            modelFacingOffset,
-          );
-        }
-        node.add(model);
       }
       _stationNodes[def.id] = node;
       root.add(node);
     }
 
-    final player = await _load(
-      AssetCatalog.player,
-      fallback: () => _fallbackHumanoid(vm.Vector4(0.3, 0.44, 0.54, 1)),
-    );
-    for (final limb in ['arm_l', 'arm_r', 'leg_l', 'leg_r', 'torso', 'head']) {
-      final n = player.getChildByName(limb);
-      if (n != null) {
-        _limbs[limb] = n;
-        _limbRest[limb] = n.position;
-      }
-    }
-    playerRoot.add(player);
-    root.add(playerRoot);
+    final playerLoad =
+        _load(
+          AssetCatalog.player,
+          fallback: () => _fallbackHumanoid(vm.Vector4(0.3, 0.44, 0.54, 1)),
+        ).then<void>((player) {
+          for (final limb in [
+            'arm_l',
+            'arm_r',
+            'leg_l',
+            'leg_r',
+            'torso',
+            'head',
+          ]) {
+            final n = player.getChildByName(limb);
+            if (n != null) {
+              _limbs[limb] = n;
+              _limbRest[limb] = n.position;
+            }
+          }
+          playerRoot.add(player);
+          root.add(playerRoot);
+          report('Building the gym');
+        });
+    await Future.wait([...stationLoads, playerLoad]);
 
     _marker = Node(
       name: 'interaction_marker',
@@ -114,29 +151,34 @@ class GymWorld {
     )..visible = false;
     root.add(_marker);
 
-    final signs = district.id == 'hypertrophy_gym'
-        ? AssetCatalog.signs
-        : [
-            SignDefinition(
-              district.name.toUpperCase(),
-              x: 8.0,
-              y: 1.75,
-              z: 0.57,
-              width: 4.8,
-              accent: true,
-            ),
-            const SignDefinition(
-              'INTERACTIVE DISTRICT',
-              x: 8.0,
-              y: 2.45,
-              z: 2.0,
-              width: 3.2,
-              height: 0.4,
-            ),
-          ];
-    for (final sign in signs) {
-      await _attachSign(sign);
-    }
+    await Future.wait(
+      signs.map((sign) async {
+        await _attachSign(sign);
+        report('Finishing wayfinding');
+      }),
+    );
+  }
+
+  List<SignDefinition> _signsForDistrict() {
+    if (district.id == 'hypertrophy_gym') return AssetCatalog.signs;
+    return [
+      SignDefinition(
+        district.name.toUpperCase(),
+        x: 8.0,
+        y: 1.75,
+        z: 0.57,
+        width: 4.8,
+        accent: true,
+      ),
+      const SignDefinition(
+        'INTERACTIVE DISTRICT',
+        x: 8.0,
+        y: 2.45,
+        z: 2.0,
+        width: 3.2,
+        height: 0.4,
+      ),
+    ];
   }
 
   void _configureLighting(Scene scene) {
