@@ -70,6 +70,13 @@ class AssetLibrary {
 
   static AssetLibraryKind? _kindFor(String path) {
     final lower = path.toLowerCase();
+    final isImage =
+        lower.endsWith('.bmp') ||
+        lower.endsWith('.gif') ||
+        lower.endsWith('.jpeg') ||
+        lower.endsWith('.jpg') ||
+        lower.endsWith('.png') ||
+        lower.endsWith('.webp');
     if (lower.contains('spritesheet') ||
         lower.contains('sprite_sheet') ||
         lower.contains('atlas') ||
@@ -85,13 +92,14 @@ class AssetLibrary {
     if (lower.startsWith('assets/audio/') && lower.endsWith('.wav')) {
       return AssetLibraryKind.audio;
     }
-    if (lower.startsWith('docs/demo/img/') ||
-        lower == 'docs/demo/favicon.png' ||
-        lower.startsWith('web/icons/') ||
-        lower == 'web/favicon.png' ||
-        lower.startsWith('android/app/src/main/res/mipmap-') ||
-        lower.startsWith('ios/runner/assets.xcassets/') ||
-        lower.startsWith('macos/runner/assets.xcassets/')) {
+    if (isImage &&
+        (lower.startsWith('docs/demo/img/') ||
+            lower == 'docs/demo/favicon.png' ||
+            lower.startsWith('web/icons/') ||
+            lower == 'web/favicon.png' ||
+            lower.startsWith('android/app/src/main/res/mipmap-') ||
+            lower.startsWith('ios/runner/assets.xcassets/') ||
+            lower.startsWith('macos/runner/assets.xcassets/'))) {
       return AssetLibraryKind.images;
     }
     return null;
