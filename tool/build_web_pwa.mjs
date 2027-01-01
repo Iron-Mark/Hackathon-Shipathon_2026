@@ -75,7 +75,7 @@ export async function buildWebPwa(webRoot) {
     }
     if (entry.urlHashed) {
       const basename = entry.url.split('/').at(-1);
-      const filenameHash = basename.match(/\.([a-f0-9]{8})(?=\.|$)/i)?.[1];
+      const filenameHash = basename.match(/\.([a-f0-9]{8})(?:\.[^.]+)?$/i)?.[1];
       if (filenameHash?.toLowerCase() !== entry.hash.toLowerCase()) {
         throw new Error(`Content-hashed filename mismatch: ${entry.url}`);
       }

@@ -139,7 +139,7 @@ async function main() {
       cacheEntry('main.dart.js', 'compiled Flutter entrypoint', true),
       cacheEntry('assets/assets/data/quests.json', '{"quest":"start"}', true),
       cacheEntry('assets/assets/models/player.glb', 'glb model', true),
-      cacheEntry('assets/flutter_scene_generated/scene.test.fsceneb', 'scene bytes', true),
+      cacheEntry('assets/flutter_scene_generated/scene.test.2893c73f.fsceneb', 'scene bytes', true),
       cacheEntry('canvaskit/canvaskit.js', 'local CanvasKit js'),
       cacheEntry('canvaskit/canvaskit.wasm', 'local CanvasKit wasm'),
     ];
