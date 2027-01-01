@@ -1,84 +1,186 @@
-// Iron Map preview: communicates the larger world without building it.
 import 'package:flutter/material.dart';
 
 import '../../app/app.dart';
 import '../../app/theme.dart';
-import '../shared/icons.dart';
+import '../../application/game_session.dart';
+import '../../data/content_repository.dart';
+import '../../domain/content.dart';
 import '../shared/widgets.dart';
 
-class MapPreviewScreen extends StatelessWidget {
+class MapPreviewScreen extends StatefulWidget {
   const MapPreviewScreen({super.key});
+
+  @override
+  State<MapPreviewScreen> createState() => _MapPreviewScreenState();
+}
+
+class _MapPreviewScreenState extends State<MapPreviewScreen> {
+  Future<List<DistrictDefinition>>? _districts;
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    _districts ??= GameScope.sessionOf(context).availableDistricts();
+  }
 
   @override
   Widget build(BuildContext context) {
     final session = GameScope.sessionOf(context);
-    final previews = session.content.district.previews;
     final text = Theme.of(context).textTheme;
     return IronScreen(
       title: 'Iron Map',
-      subtitle: 'One district is open. The rest of the map is coming.',
-      child: ListView(
-        children: [
-          for (final p in previews)
-            Padding(
-              padding: const EdgeInsets.only(bottom: IronSpacing.s),
-              child: _DistrictTile(name: p['name']!, state: p['state']!),
-            ),
-          const SizedBox(height: IronSpacing.l),
-          Text(
-            'Travel between districts is not part of this vertical slice.',
-            style: text.bodySmall?.copyWith(color: IronColors.textMuted),
-          ),
-        ],
+      subtitle: 'Seven places. One training world.',
+      child: FutureBuilder<List<DistrictDefinition>>(
+        future: _districts,
+        builder: (context, snapshot) {
+          if (snapshot.hasError) {
+            return Center(
+              child: Text(
+                'Map data could not be loaded: ${snapshot.error}',
+                style: text.bodyMedium?.copyWith(color: IronColors.textMuted),
+                textAlign: TextAlign.center,
+              ),
+            );
+          }
+          if (!snapshot.hasData) {
+            return const Center(child: CircularProgressIndicator());
+          }
+          return ListView.separated(
+            itemCount: snapshot.data!.length,
+            separatorBuilder: (_, _) => const SizedBox(height: IronSpacing.s),
+            itemBuilder: (context, index) {
+              final district = snapshot.data![index];
+              return _DistrictTile(
+                district: district,
+                active: district.id == session.activeDistrict.id,
+                description: _description(district.id),
+                onTap: () => _enterDistrict(context, session, district),
+              );
+            },
+          );
+        },
       ),
     );
+  }
+
+  String _description(String id) => switch (id) {
+    'hypertrophy_gym' => 'Build a balanced chest day.',
+    'strength_yard' => 'Plan lifts and track strength progress.',
+    'cardio_run' => 'Build interval sessions and pace.',
+    'mobility_temple' => 'Check readiness and complete movement flows.',
+    'recovery_house' => 'Review fatigue and plan recovery.',
+    'macro_market' => 'Build balanced meals and learn nutrition.',
+    'arena' => 'Enter local strength and endurance events.',
+    _ => 'Explore this district.',
+  };
+
+  Future<void> _enterDistrict(
+    BuildContext context,
+    GameSession session,
+    DistrictDefinition district,
+  ) async {
+    if (!session.isPlaying) {
+      if (session.hasExistingSave) {
+        session.continueGame();
+      } else {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Start a game before travelling.')),
+        );
+        return;
+      }
+    }
+    try {
+      final active = await session.travelToDistrict(district.id);
+      if (!context.mounted) return;
+      await Navigator.of(context).pushNamed(Routes.game, arguments: active);
+    } on ContentLoadException catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('District could not be opened: $error')),
+      );
+    } on StateError catch (error) {
+      if (!context.mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Travel failed: ${error.message}')),
+      );
+    }
   }
 }
 
 class _DistrictTile extends StatelessWidget {
-  const _DistrictTile({required this.name, required this.state});
-  final String name, state;
+  const _DistrictTile({
+    required this.district,
+    required this.active,
+    required this.description,
+    required this.onTap,
+  });
+
+  final DistrictDefinition district;
+  final bool active;
+  final String description;
+  final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final text = Theme.of(context).textTheme;
-    final available = state == 'AVAILABLE';
-    final future = state == 'FUTURE';
-    final color = available
-        ? IronColors.success
-        : future
-        ? IronColors.textMuted
-        : IronColors.locked;
     return Semantics(
-      label: '$name, $state',
+      button: true,
+      label: 'Enter ${district.name}. $description',
       child: IronPanel(
-        accent: available,
-        opacity: available ? 0.95 : 0.6,
-        child: Row(
-          children: [
-            Container(
-              width: 14,
-              height: 14,
-              decoration: BoxDecoration(
-                shape: BoxShape.circle,
-                color: available ? IronColors.accentBright : Colors.transparent,
-                border: Border.all(color: color, width: 2),
-              ),
-            ),
-            const SizedBox(width: IronSpacing.l),
-            Expanded(
-              child: Text(
-                name,
-                style: text.titleMedium?.copyWith(
-                  color: available ? IronColors.text : IronColors.textMuted,
+        accent: active,
+        padding: EdgeInsets.zero,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(IronRadius.panel),
+          onTap: onTap,
+          child: Padding(
+            padding: const EdgeInsets.all(IronSpacing.l),
+            child: Row(
+              children: [
+                Container(
+                  width: 44,
+                  height: 44,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: active
+                        ? IronColors.accent.withValues(alpha: 0.22)
+                        : IronColors.surfaceRaised,
+                    borderRadius: BorderRadius.circular(IronRadius.small),
+                  ),
+                  child: Text(
+                    district.name.substring(0, 1),
+                    style: text.titleLarge?.copyWith(
+                      color: active ? IronColors.accentBright : IronColors.text,
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: IronSpacing.l),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(district.name, style: text.titleMedium),
+                      const SizedBox(height: IronSpacing.xs),
+                      Text(
+                        description,
+                        style: text.bodySmall?.copyWith(
+                          color: IronColors.textMuted,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: IronSpacing.s),
+                Text(
+                  active ? 'HERE' : 'ENTER',
+                  style: text.labelSmall?.copyWith(
+                    color: active
+                        ? IronColors.success
+                        : IronColors.accentBright,
+                  ),
+                ),
+              ],
             ),
-            if (!available)
-              IronIcon(IronIconKind.locked, size: 16, color: color),
-            const SizedBox(width: IronSpacing.s),
-            Text(state, style: text.labelSmall?.copyWith(color: color)),
-          ],
+          ),
         ),
       ),
     );

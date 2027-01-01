@@ -1,6 +1,7 @@
 // SaveGame <-> JSON. Persists IDs and progression only, never static content.
 import 'dart:convert';
 
+import '../domain/campaign.dart';
 import '../domain/player.dart';
 
 class SaveCorruptException implements Exception {
@@ -17,6 +18,7 @@ class SaveCodec {
     final p = save.player;
     return {
       'schemaVersion': save.schemaVersion,
+      'activeDistrictId': save.activeDistrictId,
       'player': {
         'playerId': p.playerId,
         'level': p.level,
@@ -28,6 +30,11 @@ class SaveCodec {
         'discoveredExerciseIds': p.discoveredExerciseIds.toList()..sort(),
         'unlockedCodexIds': p.unlockedCodexIds.toList()..sort(),
         'unlockedKnowledgeIds': p.unlockedKnowledgeIds.toList()..sort(),
+        'districtRecords': Map.fromEntries(
+          p.districtRecords.entries.toList()
+            ..sort((a, b) => a.key.compareTo(b.key)),
+        ),
+        'campaign': p.campaign.toJson(),
         'questProgress': {
           for (final q in p.questProgress.values)
             q.questId: {
@@ -66,13 +73,24 @@ class SaveCodec {
   SaveGame fromJson(Map<String, dynamic> json) {
     final version = json['schemaVersion'];
     if (version is! int) throw SaveCorruptException('missing schemaVersion');
+    if (version < 1) throw SaveCorruptException('invalid schemaVersion');
     if (version > SaveGame.currentSchemaVersion) {
       throw SaveCorruptException('schemaVersion $version is newer than app');
     }
-    // Migrations for older versions go here; version 1 is the first schema.
+    // Older saves seed campaign visits from the original and current district.
     try {
       final p = json['player'] as Map<String, dynamic>;
       final c = p['condition'] as Map<String, dynamic>;
+      final activeDistrictId =
+          json['activeDistrictId'] as String? ?? 'hypertrophy_gym';
+      if (!CampaignRules.districtIds.contains(activeDistrictId)) {
+        throw SaveCorruptException('unknown activeDistrictId');
+      }
+      final campaign = version >= SaveGame.currentSchemaVersion
+          ? CampaignProgress.fromJson(p['campaign'])
+          : CampaignRules.initial(
+              visitedDistrictIds: {'hypertrophy_gym', activeDistrictId},
+            );
       final quests = (p['questProgress'] as Map<String, dynamic>? ?? {}).map((
         id,
         v,
@@ -91,7 +109,7 @@ class SaveCodec {
       });
       final s = json['settings'] as Map<String, dynamic>? ?? {};
       return SaveGame(
-        schemaVersion: version,
+        schemaVersion: SaveGame.currentSchemaVersion,
         player: PlayerProfile(
           playerId: p['playerId'] as String? ?? 'local_player',
           xp: p['xp'] as int,
@@ -103,6 +121,8 @@ class SaveCodec {
           unlockedCodexIds: _ids(p['unlockedCodexIds']),
           unlockedKnowledgeIds: _ids(p['unlockedKnowledgeIds']),
           questProgress: quests,
+          districtRecords: _stringMap(p['districtRecords']),
+          campaign: campaign,
         ),
         selection: WorkoutSelection(
           (json['selection'] as List<dynamic>? ?? []).cast<String>(),
@@ -114,6 +134,7 @@ class SaveCodec {
           controlHints: s['controlHints'] as bool? ?? true,
           textScale: (s['textScale'] as num? ?? 1).toDouble(),
         ),
+        activeDistrictId: activeDistrictId,
       );
     } catch (e) {
       if (e is SaveCorruptException) rethrow;
@@ -123,4 +144,9 @@ class SaveCodec {
 
   Set<String> _ids(Object? value) =>
       (value as List<dynamic>? ?? const []).cast<String>().toSet();
+
+  Map<String, String> _stringMap(Object? value) =>
+      (value as Map<String, dynamic>? ?? const {}).map(
+        (key, value) => MapEntry(key, value as String),
+      );
 }

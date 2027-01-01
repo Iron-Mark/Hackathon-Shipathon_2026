@@ -219,7 +219,8 @@ class _MenuBody extends StatelessWidget {
       builder: (context) => AlertDialog(
         title: const Text('START A NEW GAME?'),
         content: const Text(
-          'Your current chest-day progress will be replaced.',
+          'Your quest, district records, and campaign progress '
+          'will be replaced.',
         ),
         actions: [
           OutlinedButton(

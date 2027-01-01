@@ -1,10 +1,12 @@
 {
     "name": "IRON ASCENT",
     "short_name": "IRON ASCENT",
+    "id": ".",
     "start_url": ".",
+    "scope": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
+    "background_color": "#14161A",
+    "theme_color": "#14161A",
     "description": "IRON ASCENT: learn fitness by playing it.",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
@@ -12,12 +14,14 @@
         {
             "src": "icons/Icon-192.png",
             "sizes": "192x192",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
             "src": "icons/Icon-512.png",
             "sizes": "512x512",
-            "type": "image/png"
+            "type": "image/png",
+            "purpose": "any"
         },
         {
             "src": "icons/Icon-maskable-192.png",

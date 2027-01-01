@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/data/save_codec.dart';
 import 'package:iron_ascent/data/save_repositories.dart';
+import 'package:iron_ascent/domain/campaign.dart';
 import 'package:iron_ascent/domain/engine.dart';
 import 'package:iron_ascent/domain/player.dart';
 
@@ -23,9 +24,21 @@ void main() {
 
   group('save serialization', () {
     test('round-trips every persisted field', () {
-      final original = playedEngine().state;
+      final engine = playedEngine();
+      engine.state = engine.state.copyWith(
+        activeDistrictId: 'strength_yard',
+        player: engine.player.copyWith(
+          districtRecords: {'strength_yard': '{"version":1,"best":100}'},
+          campaign: CampaignRules.initial(
+            now: DateTime(2026, 12, 31),
+            visitedDistrictIds: const {'strength_yard'},
+          ),
+        ),
+      );
+      final original = engine.state;
       final restored = codec.decode(codec.encode(original));
-      expect(restored.schemaVersion, 1);
+      expect(restored.schemaVersion, 3);
+      expect(restored.activeDistrictId, 'strength_yard');
       expect(restored.player.xp, original.player.xp);
       expect(restored.player.level, original.player.level);
       expect(restored.player.condition, original.player.condition);
@@ -41,6 +54,11 @@ void main() {
         restored.player.unlockedKnowledgeIds,
         original.player.unlockedKnowledgeIds,
       );
+      expect(restored.player.districtRecords, original.player.districtRecords);
+      expect(
+        restored.player.campaign.toJson(),
+        original.player.campaign.toJson(),
+      );
       final q = restored.player.questProgress[content.quest.id]!;
       final oq = original.player.questProgress[content.quest.id]!;
       expect(q.state, QuestState.active);
@@ -54,10 +72,61 @@ void main() {
 
     test('JSON includes schemaVersion and level but no static content', () {
       final json = codec.toJson(playedEngine().state);
-      expect(json['schemaVersion'], 1);
+      expect(json['schemaVersion'], 3);
       expect((json['player'] as Map)['level'], 1);
       expect(json.toString(), isNot(contains('techniqueNotes')));
       expect(json.toString(), isNot(contains('fatigueCost')));
+    });
+
+    test(
+      'version 1 saves default to the original district and empty records',
+      () {
+        final json = codec.toJson(playedEngine().state)
+          ..['schemaVersion'] = 1
+          ..remove('activeDistrictId');
+        (json['player'] as Map)
+          ..remove('districtRecords')
+          ..remove('campaign');
+
+        final restored = codec.fromJson(json);
+
+        expect(restored.schemaVersion, SaveGame.currentSchemaVersion);
+        expect(restored.activeDistrictId, 'hypertrophy_gym');
+        expect(restored.player.districtRecords, isEmpty);
+        expect(restored.player.campaign.visitedDistrictIds, {
+          'hypertrophy_gym',
+        });
+      },
+    );
+
+    test('version 2 saves keep their district and begin campaign tracking', () {
+      final json = codec.toJson(playedEngine().state)
+        ..['schemaVersion'] = 2
+        ..['activeDistrictId'] = 'strength_yard';
+      (json['player'] as Map).remove('campaign');
+
+      final restored = codec.fromJson(json);
+
+      expect(restored.schemaVersion, SaveGame.currentSchemaVersion);
+      expect(restored.activeDistrictId, 'strength_yard');
+      expect(restored.player.campaign.visitedDistrictIds, {
+        'hypertrophy_gym',
+        'strength_yard',
+      });
+      expect(restored.player.campaign.claimedMilestoneIds, {
+        'visit_two_districts',
+      });
+      expect(
+        codec.decode(codec.encode(restored)).player.campaign.toJson(),
+        restored.player.campaign.toJson(),
+      );
+    });
+
+    test('unknown active districts enter the corrupt-save recovery path', () {
+      final json = codec.toJson(playedEngine().state)
+        ..['activeDistrictId'] = 'removed_district';
+
+      expect(() => codec.fromJson(json), throwsA(isA<SaveCorruptException>()));
     });
 
     test('completed quest round-trips with reward flag', () {

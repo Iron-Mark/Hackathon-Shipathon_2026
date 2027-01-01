@@ -1,0 +1,17 @@
+{
+  "id": "recovery_house",
+  "name": "Recovery House",
+  "sceneAsset": "assets/models/district_recovery_house.glb",
+  "spawn": { "x": 7.5, "y": 0, "z": 10.0 },
+  "bounds": { "minX": 0.5, "maxX": 14.5, "minZ": 0.5, "maxZ": 11.5 },
+  "stationIds": ["recovery_check_in", "recovery_water", "recovery_mat"],
+  "npcIds": [],
+  "interactables": [
+    { "id": "recovery_check_in", "name": "Recovery Check-in", "type": "district_activity", "targetId": "recovery_house", "asset": "activity_marker", "x": 7.5, "z": 4.0, "width": 1.2, "depth": 0.8, "interactionRadius": 2.0, "trainingEnabled": false },
+    { "id": "recovery_water", "name": "Hydration Station", "type": "water_station", "targetId": "water_station", "asset": "water_station", "x": 13.0, "z": 9.0, "width": 0.8, "depth": 0.8, "interactionRadius": 1.8, "trainingEnabled": false },
+    { "id": "recovery_mat", "name": "Recovery Mat", "type": "recovery_mat", "targetId": "recovery_mat", "asset": "recovery_mat", "x": 2.0, "z": 9.0, "width": 1.2, "depth": 1.8, "interactionRadius": 1.9, "trainingEnabled": false, "solid": false }
+  ],
+  "colliders": [],
+  "previews": [],
+  "leagues": ["Wellness"]
+}

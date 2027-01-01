@@ -106,7 +106,7 @@ class UnconfiguredMonetizationService extends MonetizationService {
   EntitlementState _state = const EntitlementState();
 
   @override
-  String get storeLabel => 'No store key: every payment is declined.';
+  String get storeLabel => 'Purchases are disabled in this build.';
 
   @override
   EntitlementState get state => _state.copyWith(
@@ -147,14 +147,15 @@ class RevenueCatMonetizationService extends MonetizationService {
   RevenueCatMonetizationService({
     required this.apiKey,
     this.entitlementId = 'supporter',
-    SharedPreferencesAsync? preferences,
-  }) : _prefs = preferences ?? SharedPreferencesAsync();
+    this._preferences,
+  });
 
   static const cacheKey = 'iron_ascent.entitlement.premium';
 
   final String apiKey;
   final String entitlementId;
-  final SharedPreferencesAsync _prefs;
+  final SharedPreferencesAsync? _preferences;
+  SharedPreferencesAsync get _prefs => _preferences ?? SharedPreferencesAsync();
   EntitlementState _state = const EntitlementState(loading: true);
   Package? _package;
 
@@ -162,20 +163,37 @@ class RevenueCatMonetizationService extends MonetizationService {
   EntitlementState get state => _state;
 
   @override
-  bool get isTestStore => apiKey.startsWith('test_');
+  bool get isTestStore => isTestStoreApiKey(apiKey);
+
+  static bool isTestStoreApiKey(String apiKey) => apiKey.startsWith('test_');
 
   @override
   String get storeLabel => isTestStore
       ? 'RevenueCat Test Store: sandbox purchases, no real money changes hands.'
-      : 'RevenueCat: purchases go through the platform store.';
+      : 'Live purchases are disabled in this build.';
 
   void _set(EntitlementState next) {
     _state = next;
     notifyListeners();
   }
 
+  void _disableLivePurchases() {
+    _set(
+      _state.copyWith(
+        loading: false,
+        configured: false,
+        purchaseSupported: false,
+        error: 'Live purchases are disabled in this build.',
+      ),
+    );
+  }
+
   @override
   Future<void> initialize() async {
+    if (!isTestStore) {
+      _disableLivePurchases();
+      return;
+    }
     final cached = await _readCache();
     _set(_state.copyWith(premium: cached, loading: true));
     try {
@@ -203,6 +221,10 @@ class RevenueCatMonetizationService extends MonetizationService {
 
   @override
   Future<void> refresh() async {
+    if (!isTestStore) {
+      _disableLivePurchases();
+      return;
+    }
     if (!_state.configured) return;
     _set(_state.copyWith(loading: true, clearError: true));
     try {
@@ -240,6 +262,10 @@ class RevenueCatMonetizationService extends MonetizationService {
 
   @override
   Future<void> purchaseSupporter() async {
+    if (!isTestStore) {
+      _disableLivePurchases();
+      return;
+    }
     final package = _package;
     if (!_state.configured || package == null) {
       _set(_state.copyWith(error: MonetizationService.unavailableMessage));
@@ -266,6 +292,10 @@ class RevenueCatMonetizationService extends MonetizationService {
 
   @override
   Future<void> restorePurchases() async {
+    if (!isTestStore) {
+      _disableLivePurchases();
+      return;
+    }
     if (!_state.configured) {
       _set(_state.copyWith(error: MonetizationService.unavailableMessage));
       return;
@@ -309,7 +339,9 @@ MonetizationService createMonetizationService() {
     'REVENUECAT_ENTITLEMENT',
     defaultValue: 'supporter',
   );
-  if (apiKey.isEmpty) return UnconfiguredMonetizationService();
+  if (!RevenueCatMonetizationService.isTestStoreApiKey(apiKey)) {
+    return UnconfiguredMonetizationService();
+  }
   return RevenueCatMonetizationService(
     apiKey: apiKey,
     entitlementId: entitlement,

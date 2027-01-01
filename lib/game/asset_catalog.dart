@@ -34,7 +34,6 @@ class AssetCatalog {
 
   static const player = '$models/player_base.glb';
   static const coach = '$models/hypertrophy_coach.glb';
-  static const gym = '$models/hypertrophy_gym.glb';
   static const inclineBench = '$models/incline_bench.glb';
   static const dumbbells = '$models/dumbbells.glb';
   static const machineChestPress = '$models/machine_chest_press.glb';

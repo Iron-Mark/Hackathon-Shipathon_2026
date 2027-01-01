@@ -1,0 +1,17 @@
+{
+  "id": "strength_yard",
+  "name": "Strength Yard",
+  "sceneAsset": "assets/models/district_strength_yard.glb",
+  "spawn": { "x": 7.5, "y": 0, "z": 10.0 },
+  "bounds": { "minX": 0.5, "maxX": 14.5, "minZ": 0.5, "maxZ": 11.5 },
+  "stationIds": ["strength_board", "strength_water", "strength_recovery"],
+  "npcIds": [],
+  "interactables": [
+    { "id": "strength_board", "name": "Strength Board", "type": "district_activity", "targetId": "strength_yard", "asset": "activity_marker", "x": 7.5, "z": 4.1, "width": 1.2, "depth": 0.8, "interactionRadius": 2.0, "trainingEnabled": false },
+    { "id": "strength_water", "name": "Hydration Station", "type": "water_station", "targetId": "water_station", "asset": "water_station", "x": 13.0, "z": 9.0, "width": 0.8, "depth": 0.8, "interactionRadius": 1.8, "trainingEnabled": false },
+    { "id": "strength_recovery", "name": "Recovery Mat", "type": "recovery_mat", "targetId": "recovery_mat", "asset": "recovery_mat", "x": 2.0, "z": 9.0, "width": 1.2, "depth": 1.8, "interactionRadius": 1.9, "trainingEnabled": false, "solid": false }
+  ],
+  "colliders": [],
+  "previews": [],
+  "leagues": ["Strength"]
+}

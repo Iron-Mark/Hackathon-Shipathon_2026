@@ -23,7 +23,9 @@ import 'hud.dart';
 import 'panels.dart';
 
 class GameScreen extends StatefulWidget {
-  const GameScreen({super.key});
+  const GameScreen({super.key, this.district});
+
+  final DistrictDefinition? district;
 
   @override
   State<GameScreen> createState() => _GameScreenState();
@@ -42,6 +44,7 @@ class _GameScreenState extends State<GameScreen> {
   final FocusNode _focus = FocusNode(debugLabel: 'gameplay');
   bool _panelOpen = false;
   bool _initialized = false;
+  bool _watchdogListening = false;
 
   @override
   void didChangeDependencies() {
@@ -57,26 +60,35 @@ class _GameScreenState extends State<GameScreen> {
       content: _session.content,
       reducedMotion: settings.reducedMotion,
     );
-    _runtime = GameRuntime(
-      district: _session.content.district,
+    _runtime = _createRuntime(widget.district ?? _session.activeDistrict);
+    _load = _loadRuntime(_runtime!);
+    _events = _session.events.listen(_feedback!.handle);
+    _session.addListener(_onSessionChanged);
+    _audio.startAmbience();
+  }
+
+  GameRuntime _createRuntime(DistrictDefinition district) {
+    final settings = _session.settings;
+    return GameRuntime(
+      district: district,
       onInteract: _handleInteract,
       reducedMotion: settings.reducedMotion,
       graphicsQuality: settings.graphicsQuality,
     );
-    _load = _runtime!
-        .load()
-        .then((_) {
-          // The GPU context exists once the scene has loaded; watch it from here.
-          _watchdog.install();
-          _watchdog.contextLost.addListener(_onContextLost);
-        })
-        .catchError((Object e, StackTrace s) {
-          debugPrint('Gym scene failed to load: $e\n$s');
-          _loadError = e;
-        });
-    _events = _session.events.listen(_feedback!.handle);
-    _session.addListener(_onSessionChanged);
-    _audio.startAmbience();
+  }
+
+  Future<void> _loadRuntime(GameRuntime runtime) async {
+    try {
+      await runtime.load();
+      _watchdog.install();
+      if (!_watchdogListening) {
+        _watchdog.contextLost.addListener(_onContextLost);
+        _watchdogListening = true;
+      }
+    } catch (e, s) {
+      debugPrint('Gym scene failed to load: $e\n$s');
+      if (identical(_runtime, runtime)) _loadError = e;
+    }
   }
 
   void _onSessionChanged() {
@@ -85,6 +97,21 @@ class _GameScreenState extends State<GameScreen> {
     if (!_session.isPlaying) {
       // The game ended underneath us (reset / return to title): drop the HUD.
       if (mounted) setState(() {});
+      return;
+    }
+    final district = _session.activeDistrict;
+    if (runtime.district.id != district.id) {
+      if (mounted) {
+        setState(() {
+          _recoverTimer?.cancel();
+          _recoverTimer = null;
+          runtime.dispose();
+          _runtime = _createRuntime(district);
+          _loadError = null;
+          _tickErrorReported = false;
+          _load = _loadRuntime(_runtime!);
+        });
+      }
       return;
     }
     runtime.reducedMotion = _session.settings.reducedMotion;
@@ -104,7 +131,9 @@ class _GameScreenState extends State<GameScreen> {
   @override
   void dispose() {
     _recoverTimer?.cancel();
-    _watchdog.contextLost.removeListener(_onContextLost);
+    if (_watchdogListening) {
+      _watchdog.contextLost.removeListener(_onContextLost);
+    }
     _audio.stopAmbience();
     _session.removeListener(_onSessionChanged);
     _events?.cancel();
@@ -128,9 +157,12 @@ class _GameScreenState extends State<GameScreen> {
       return await open();
     } finally {
       _panelOpen = false;
-      runtime.paused = false;
-      runtime.input.clear();
-      runtime.lockInteract();
+      final activeRuntime = _runtime;
+      if (activeRuntime != null) {
+        activeRuntime.paused = false;
+        activeRuntime.input.clear();
+        activeRuntime.lockInteract();
+      }
       _feedback!.suspended = false;
       if (mounted) _focus.requestFocus();
     }
@@ -189,6 +221,21 @@ class _GameScreenState extends State<GameScreen> {
       final events = session.useRecoveryMat();
       if (!events.any((e) => e is FatigueChanged)) {
         _feedback!.info('FULLY RESTED', detail: 'Fatigue is already at 0.');
+      }
+    } else if (target.isDistrictActivity) {
+      final route = switch (target.targetId) {
+        'strength_yard' => Routes.strengthYard,
+        'cardio_run' => Routes.cardioRun,
+        'mobility_temple' => Routes.mobilityTemple,
+        'recovery_house' => Routes.recoveryHouse,
+        'macro_market' => Routes.macroMarket,
+        'arena' => Routes.arena,
+        _ => null,
+      };
+      if (route == null) {
+        _feedback!.info('Activity unavailable.');
+      } else {
+        await _openRoute(route);
       }
     }
   }
@@ -273,9 +320,9 @@ class _GameScreenState extends State<GameScreen> {
       return Scaffold(
         body: Center(
           child: FilledButton(
-            onPressed: () =>
-                Navigator.of(context)
-                    .popUntil((r) => r.settings.name == Routes.menu),
+            onPressed: () => Navigator.of(
+              context,
+            ).popUntil((r) => r.settings.name == Routes.menu),
             child: const Text('RETURN TO TITLE'),
           ),
         ),
@@ -338,6 +385,7 @@ class _GameScreenState extends State<GameScreen> {
             ),
             SceneView(
               runtime.scene,
+              key: ObjectKey(runtime),
               cameraBuilder: (_) => runtime.camera,
               pixelRatio: pixelRatio,
               onTick: (_, dt) => _safeTick(runtime, dt),
@@ -382,9 +430,9 @@ class _GameScreenState extends State<GameScreen> {
                                 children: [
                                   Text(
                                     session.saveError!,
-                                    style: Theme.of(context)
-                                        .textTheme
-                                        .bodySmall,
+                                    style: Theme.of(
+                                      context,
+                                    ).textTheme.bodySmall,
                                   ),
                                   TextButton(
                                     onPressed: session.retrySave,
@@ -545,7 +593,7 @@ class _LoadingView extends StatelessWidget {
             child: LinearProgressIndicator(color: IronColors.accent),
           ),
           const SizedBox(height: IronSpacing.m),
-          Text('Loading Hypertrophy Gym...', style: text.bodyMedium),
+          Text('Loading district...', style: text.bodyMedium),
           const SizedBox(height: IronSpacing.xl),
           Text(
             'More exercises do not automatically mean better training.',
@@ -578,8 +626,9 @@ class _ErrorView extends StatelessWidget {
             const SizedBox(height: IronSpacing.s),
             Text(
               '$error',
-              style: Theme.of(context).textTheme.bodySmall
-                  ?.copyWith(color: IronColors.textMuted),
+              style: Theme.of(
+                context,
+              ).textTheme.bodySmall?.copyWith(color: IronColors.textMuted),
             ),
             const SizedBox(height: IronSpacing.l),
             FilledButton(

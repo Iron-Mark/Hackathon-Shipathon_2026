@@ -1,11 +1,28 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:iron_ascent/data/content_repository.dart';
 import 'package:iron_ascent/domain/content.dart';
 
 import '../support/test_content.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   group('content parsing', () {
     final content = loadTestContent();
+
+    test('repository loads all seven district definitions', () async {
+      final districts = await ContentRepository().loadDistricts();
+
+      expect(districts.map((district) => district.id), [
+        'hypertrophy_gym',
+        'strength_yard',
+        'cardio_run',
+        'mobility_temple',
+        'recovery_house',
+        'macro_market',
+        'arena',
+      ]);
+    });
 
     test('loads the three canonical chest exercises with spec values', () {
       expect(content.exercises.keys, containsAll([incline, machine, cable]));
@@ -81,6 +98,31 @@ void main() {
         'Endurance',
         'Hybrid',
       ]);
+    });
+
+    test('all six district maps expose their own activity station', () {
+      for (final id in [
+        'strength_yard',
+        'cardio_run',
+        'mobility_temple',
+        'recovery_house',
+        'macro_market',
+        'arena',
+      ]) {
+        final json =
+            readJson('assets/data/districts/$id.json') as Map<String, dynamic>;
+        final district = DistrictDefinition.fromJson(json);
+
+        expect(district.id, id);
+        expect(
+          district.interactables
+              .where((station) => station.isDistrictActivity)
+              .single
+              .targetId,
+          id,
+        );
+        expect(district.sceneAsset, 'assets/models/district_$id.glb');
+      }
     });
   });
 

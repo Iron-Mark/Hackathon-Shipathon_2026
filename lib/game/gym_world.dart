@@ -1,4 +1,4 @@
-// Builds the Hypertrophy Gym scene from the district definition and the
+// Builds the active district scene from its definition and the
 // AssetCatalog. Generated GLB models are preferred; if a model fails to load
 // the object is built from primitives so the game always stays playable.
 import 'dart:math' as math;
@@ -40,7 +40,7 @@ class GymWorld {
     scene.add(root);
     _configureLighting(scene);
 
-    final gym = await _load(AssetCatalog.gym, fallback: _fallbackGym);
+    final gym = await _load(district.sceneAsset, fallback: _fallbackGym);
     // The shell is always on screen; skipping its frustum test removes the
     // one way a stale/imprecise bound could blank the floor and walls for a
     // frame while the camera moves.
@@ -61,7 +61,7 @@ class GymWorld {
             def.width,
             1.0,
             def.depth,
-            vm.Vector4(0.3, 0.3, 0.32, 1),
+            def.isDistrictActivity ? _accent : vm.Vector4(0.3, 0.3, 0.32, 1),
           ),
         );
       }
@@ -114,7 +114,27 @@ class GymWorld {
     )..visible = false;
     root.add(_marker);
 
-    for (final sign in AssetCatalog.signs) {
+    final signs = district.id == 'hypertrophy_gym'
+        ? AssetCatalog.signs
+        : [
+            SignDefinition(
+              district.name.toUpperCase(),
+              x: 8.0,
+              y: 1.75,
+              z: 0.57,
+              width: 4.8,
+              accent: true,
+            ),
+            const SignDefinition(
+              'INTERACTIVE DISTRICT',
+              x: 8.0,
+              y: 2.45,
+              z: 2.0,
+              width: 3.2,
+              height: 0.4,
+            ),
+          ];
+    for (final sign in signs) {
       await _attachSign(sign);
     }
   }

@@ -2,8 +2,14 @@
 import 'package:flutter/material.dart';
 
 import '../application/game_session.dart';
+import '../domain/content.dart';
 import '../features/codex/codex_screen.dart';
-import '../features/competition/competition_preview_screen.dart';
+import '../features/districts/arena_screen.dart';
+import '../features/districts/cardio_run_screen.dart';
+import '../features/districts/macro_market_screen.dart';
+import '../features/districts/mobility_temple_screen.dart';
+import '../features/districts/recovery_house_screen.dart';
+import '../features/districts/strength_yard_screen.dart';
 import '../features/game/game_screen.dart';
 import '../features/map/map_preview_screen.dart';
 import '../features/menu/main_menu_screen.dart';
@@ -29,6 +35,11 @@ class Routes {
   static const arena = '/arena';
   static const settings = '/settings';
   static const support = '/support';
+  static const strengthYard = '/district/strength-yard';
+  static const cardioRun = '/district/cardio-run';
+  static const mobilityTemple = '/district/mobility-temple';
+  static const recoveryHouse = '/district/recovery-house';
+  static const macroMarket = '/district/macro-market';
 }
 
 /// Provides the application services to the widget tree.
@@ -103,16 +114,32 @@ class IronAscentApp extends StatelessWidget {
           initialRoute: Routes.menu,
           routes: {
             Routes.menu: (_) => const MainMenuScreen(),
-            Routes.game: (_) => const GameScreen(),
             Routes.codex: (_) => const CodexScreen(),
             Routes.quests: (_) => const QuestLogScreen(),
             Routes.session: (_) => const SessionBuilderScreen(),
             Routes.map: (_) => const MapPreviewScreen(),
-            Routes.arena: (_) => const CompetitionPreviewScreen(),
+            Routes.arena: (_) => const ArenaScreen(),
             Routes.settings: (_) => const SettingsScreen(),
             Routes.support: (_) => const SupportScreen(),
+            Routes.strengthYard: (_) => const StrengthYardScreen(),
+            Routes.cardioRun: (_) => const CardioRunScreen(),
+            Routes.mobilityTemple: (_) => const MobilityTempleScreen(),
+            Routes.recoveryHouse: (_) => const RecoveryHouseScreen(),
+            Routes.macroMarket: (_) => const MacroMarketScreen(),
           },
           onGenerateRoute: (settings) {
+            if (settings.name == Routes.game) {
+              final district = settings.arguments;
+              if (district != null && district is! DistrictDefinition) {
+                return null;
+              }
+              return MaterialPageRoute(
+                builder: (_) => GameScreen(
+                  district: district is DistrictDefinition ? district : null,
+                ),
+                settings: settings,
+              );
+            }
             if (settings.name == Routes.training) {
               final exerciseId = settings.arguments as String;
               return MaterialPageRoute(

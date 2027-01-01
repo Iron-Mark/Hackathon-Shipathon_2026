@@ -21,7 +21,7 @@ void main() {
   group('new game defaults', () {
     test('canonical starting state', () {
       final save = SaveGame.newGame(content.quest.id);
-      expect(save.schemaVersion, 1);
+      expect(save.schemaVersion, SaveGame.currentSchemaVersion);
       expect(save.player.level, 1);
       expect(save.player.xp, 0);
       expect(

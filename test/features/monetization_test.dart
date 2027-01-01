@@ -2,6 +2,33 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/infrastructure/monetization.dart';
 
 void main() {
+  test('only RevenueCat Test Store keys enable the configured service', () {
+    expect(
+      RevenueCatMonetizationService.isTestStoreApiKey('test_public_key'),
+      isTrue,
+    );
+    expect(
+      RevenueCatMonetizationService.isTestStoreApiKey('goog_live_key'),
+      isFalse,
+    );
+    expect(
+      RevenueCatMonetizationService.isTestStoreApiKey('appl_live_key'),
+      isFalse,
+    );
+  });
+
+  test('live store keys cannot initialize or perform purchases', () async {
+    final store = RevenueCatMonetizationService(apiKey: 'goog_live_key');
+    await store.initialize();
+    await store.refresh();
+    await store.purchaseSupporter();
+    await store.restorePurchases();
+
+    expect(store.state.configured, isFalse);
+    expect(store.state.purchaseSupported, isFalse);
+    expect(store.state.error, 'Live purchases are disabled in this build.');
+  });
+
   group('anti-monetization store', () {
     test('refuses every payment and never grants premium', () async {
       final store = UnconfiguredMonetizationService();

@@ -5,7 +5,7 @@
 - Follow root `C:\Codes Local\AGENTS.md` first, then this file.
 
 ## Environment / Stack
-- Flutter `>=3.47.2` + Dart `^3.13.2`, `flutter_scene: 0.23.0` (`pubspec.yaml`, `pubspec.lock`).
+- Flutter `>=3.47.2` + Dart `^3.13.2`, `flutter_scene: 0.23.0` (`pubspec.yaml`, `pubspec.lock`). Web release builds use Flutter `3.50.0` for `--web-content-hash`.
 - `tool/vercel_build.sh` — web deployment build script.
 
 ## Important Constraints
