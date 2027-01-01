@@ -14,12 +14,17 @@ class MainMenuScreen extends StatefulWidget {
 }
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
+  GameSession? _session;
   bool _autoStarted = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = GameScope.of(context);
+    if (!identical(_session, scope.session)) {
+      _session?.removeListener(_onSessionReady);
+      _session = scope.session;
+    }
     if (!scope.embed.autoResume || _autoStarted) return;
     // Embedded hosts and watchdog reloads skip the title: continue the save
     // or start fresh, once.
@@ -46,7 +51,7 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   @override
   void dispose() {
-    GameScope.sessionOf(context).removeListener(_onSessionReady);
+    _session?.removeListener(_onSessionReady);
     super.dispose();
   }
 
