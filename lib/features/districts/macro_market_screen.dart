@@ -413,7 +413,7 @@ class _MacroMarketScreenState extends State<MacroMarketScreen> {
                     _progress.completeGroceryChallenge(),
                     feedback: 'Basket challenge complete.',
                   ),
-            icon: const Icon(Icons.shopping_basket_outlined),
+            icon: const ExcludeSemantics(child: IronIcon(IronIconKind.basket)),
             label: Text(
               _progress.groceryChallengeComplete
                   ? 'BASKET CHALLENGE COMPLETE'
@@ -462,9 +462,11 @@ class _SaveStatus extends StatelessWidget {
         child: Row(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Icon(
-              canSave ? Icons.save_outlined : Icons.info_outline,
-              color: canSave ? IronColors.success : IronColors.fatigue,
+            ExcludeSemantics(
+              child: IronIcon(
+                canSave ? IronIconKind.save : IronIconKind.info,
+                color: canSave ? IronColors.success : IronColors.fatigue,
+              ),
             ),
             const SizedBox(width: IronSpacing.m),
             Expanded(child: Text(message, style: text.bodyMedium)),

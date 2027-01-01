@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../application/game_session.dart';
 import '../../domain/campaign.dart';
 import '../../domain/districts/arena_rules.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 class ArenaScreen extends StatefulWidget {
@@ -137,6 +138,9 @@ class _ArenaScreenState extends State<ArenaScreen> {
                 DropdownButtonFormField<ArenaEvent>(
                   initialValue: _event,
                   decoration: const InputDecoration(labelText: 'Event'),
+                  icon: const ExcludeSemantics(
+                    child: IronIcon(IronIconKind.chevronDown),
+                  ),
                   items: [
                     for (final event in ArenaEvent.values)
                       DropdownMenuItem(value: event, child: Text(event.label)),

@@ -5,6 +5,7 @@ import '../../app/app.dart';
 import '../../app/theme.dart';
 import '../../application/game_session.dart';
 import '../../domain/player.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 class SettingsScreen extends StatefulWidget {
@@ -235,7 +236,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
                 context,
               ).showSnackBar(const SnackBar(content: Text('Backup copied.')));
             },
-            icon: const Icon(Icons.copy),
+            icon: const ExcludeSemantics(child: IronIcon(IronIconKind.copy)),
             label: const Text('COPY'),
           ),
         ],

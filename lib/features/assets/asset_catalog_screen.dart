@@ -1,5 +1,4 @@
 import 'dart:async';
-import 'dart:convert';
 import 'dart:typed_data';
 import 'dart:ui' as ui;
 
@@ -10,9 +9,28 @@ import 'package:flutter_scene/scene.dart';
 import 'package:vector_math/vector_math.dart' as vm;
 
 import '../../app/theme.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 enum AssetLibraryKind { models, data, audio, images, spritesheets }
+
+enum AssetImageGroup {
+  branding('Branding'),
+  screenshots('Screenshots');
+
+  const AssetImageGroup(this.label);
+
+  final String label;
+
+  bool includes(AssetLibraryItem asset) => switch (this) {
+    AssetImageGroup.branding =>
+      asset.kind == AssetLibraryKind.images &&
+          !asset.path.startsWith('docs/demo/img/'),
+    AssetImageGroup.screenshots =>
+      asset.kind == AssetLibraryKind.images &&
+          asset.path.startsWith('docs/demo/img/'),
+  };
+}
 
 extension on AssetLibraryKind {
   String get label => switch (this) {
@@ -21,14 +39,6 @@ extension on AssetLibraryKind {
     AssetLibraryKind.audio => 'Audio',
     AssetLibraryKind.images => 'Images',
     AssetLibraryKind.spritesheets => 'Spritesheets',
-  };
-
-  IconData get icon => switch (this) {
-    AssetLibraryKind.models => Icons.view_in_ar_outlined,
-    AssetLibraryKind.data => Icons.data_object,
-    AssetLibraryKind.audio => Icons.graphic_eq,
-    AssetLibraryKind.images => Icons.image_outlined,
-    AssetLibraryKind.spritesheets => Icons.grid_on,
   };
 }
 
@@ -112,14 +122,12 @@ class AssetFileMetadata {
     this.imageWidth,
     this.imageHeight,
     this.audioDuration,
-    this.jsonSummary,
   });
 
   final int byteSize;
   final int? imageWidth;
   final int? imageHeight;
   final Duration? audioDuration;
-  final String? jsonSummary;
 
   static Future<AssetFileMetadata> load(
     AssetLibraryItem asset, {
@@ -133,7 +141,6 @@ class AssetFileMetadata {
     int? imageWidth;
     int? imageHeight;
     Duration? audioDuration;
-    String? jsonSummary;
 
     switch (asset.kind) {
       case AssetLibraryKind.images:
@@ -154,13 +161,6 @@ class AssetFileMetadata {
         audioDuration = _wavDuration(bytes);
         break;
       case AssetLibraryKind.data:
-        final decoded = jsonDecode(utf8.decode(bytes));
-        jsonSummary = switch (decoded) {
-          Map<String, dynamic> object => 'Object with ${object.length} fields',
-          List<dynamic> array => 'Array with ${array.length} items',
-          _ => 'JSON ${decoded.runtimeType}',
-        };
-        break;
       case AssetLibraryKind.models:
       case AssetLibraryKind.spritesheets:
         break;
@@ -171,7 +171,6 @@ class AssetFileMetadata {
       imageWidth: imageWidth,
       imageHeight: imageHeight,
       audioDuration: audioDuration,
-      jsonSummary: jsonSummary,
     );
   }
 
@@ -223,9 +222,12 @@ class AssetCatalogScreen extends StatefulWidget {
 class _AssetCatalogScreenState extends State<AssetCatalogScreen> {
   late final Future<List<AssetLibraryItem>> _assets = AssetLibrary.load();
   final TextEditingController _searchController = TextEditingController();
+  final Map<String, Future<AssetFileMetadata>> _metadataCache = {};
   AssetLibraryKind? _kind;
+  AssetImageGroup? _imageGroup;
   String _query = '';
   String? _selectedPath;
+  bool _galleryView = true;
 
   @override
   void dispose() {
@@ -253,28 +255,31 @@ class _AssetCatalogScreenState extends State<AssetCatalogScreen> {
           }
 
           final all = snapshot.requireData;
-          final visible = all
+          final query = _query.toLowerCase();
+          final matching = all
               .where((asset) => _kind == null || asset.kind == _kind)
               .where(
                 (asset) =>
-                    _query.isEmpty ||
-                    asset.name.toLowerCase().contains(_query.toLowerCase()) ||
-                    asset.path.toLowerCase().contains(_query.toLowerCase()),
+                    query.isEmpty ||
+                    asset.name.toLowerCase().contains(query) ||
+                    asset.path.toLowerCase().contains(query),
               )
               .toList();
+          final visible = matching
+              .where(
+                (asset) => _imageGroup == null || _imageGroup!.includes(asset),
+              )
+              .toList();
+          final imageGroupCounts = {
+            for (final group in AssetImageGroup.values)
+              group: matching.where(group.includes).length,
+          };
           AssetLibraryItem? selected;
-          if (visible.isNotEmpty) {
-            selected = visible.firstWhere(
-              (asset) => asset.path == _selectedPath,
-              orElse: () {
-                if (_kind == null) {
-                  for (final asset in visible) {
-                    if (asset.kind == AssetLibraryKind.models) return asset;
-                  }
-                }
-                return visible.first;
-              },
-            );
+          for (final asset in visible) {
+            if (asset.path == _selectedPath) {
+              selected = asset;
+              break;
+            }
           }
 
           return Column(
@@ -289,6 +294,7 @@ class _AssetCatalogScreenState extends State<AssetCatalogScreen> {
                 },
                 onSelected: (kind) => setState(() {
                   _kind = kind;
+                  _imageGroup = null;
                   _selectedPath = null;
                 }),
               ),
@@ -303,9 +309,18 @@ class _AssetCatalogScreenState extends State<AssetCatalogScreen> {
                       assets: visible,
                       selectedPath: selected?.path,
                       kind: _kind,
+                      imageGroup: _imageGroup,
+                      imageGroupCounts: imageGroupCounts,
                       query: _query,
                       controller: _searchController,
+                      galleryView: _galleryView,
                       onQuery: (query) => setState(() => _query = query),
+                      onGalleryViewChanged: (gallery) =>
+                          setState(() => _galleryView = gallery),
+                      onImageGroupChanged: (group) => setState(() {
+                        _imageGroup = group;
+                        _selectedPath = null;
+                      }),
                       onClearSearch: () {
                         _searchController.clear();
                         setState(() => _query = '');
@@ -316,13 +331,19 @@ class _AssetCatalogScreenState extends State<AssetCatalogScreen> {
                     if (keyboardVisible) return list;
                     final preview = _AssetDetailPane(
                       asset: selected,
-                      emptyLabel: 'Nothing to preview.',
+                      emptyLabel: 'Select an asset to preview.',
+                      metadataCache: _metadataCache,
                     );
                     if (wide) {
                       return Row(
                         crossAxisAlignment: CrossAxisAlignment.stretch,
                         children: [
-                          SizedBox(width: 320, child: list),
+                          SizedBox(
+                            width: (constraints.maxWidth * 0.43)
+                                .clamp(360.0, 520.0)
+                                .toDouble(),
+                            child: list,
+                          ),
                           const VerticalDivider(
                             width: IronSpacing.xl,
                             color: IronColors.border,
@@ -374,17 +395,21 @@ class _CategoryStrip extends StatelessWidget {
     runSpacing: IronSpacing.xs,
     children: [
       ChoiceChip(
-        avatar: const Icon(Icons.view_list_outlined, size: 18),
+        avatar: const ExcludeSemantics(
+          child: IronIcon(IronIconKind.assetGrid, size: 18),
+        ),
         label: Text('All assets  $totalCount'),
         selected: selected == null,
         onSelected: (_) => onSelected(null),
       ),
       for (final kind in AssetLibraryKind.values)
         ChoiceChip(
-          avatar: Icon(kind.icon, size: 18),
+          avatar: ExcludeSemantics(
+            child: IronIcon(_assetGalleryKindIcon(kind), size: 18),
+          ),
           label: Text('${kind.label}  ${counts[kind]}'),
           selected: selected == kind,
-          onSelected: (_) => onSelected(kind),
+          onSelected: counts[kind] == 0 ? null : (_) => onSelected(kind),
         ),
     ],
   );
@@ -395,9 +420,14 @@ class _AssetListPane extends StatelessWidget {
     required this.assets,
     required this.selectedPath,
     required this.kind,
+    required this.imageGroup,
+    required this.imageGroupCounts,
     required this.query,
     required this.controller,
+    required this.galleryView,
     required this.onQuery,
+    required this.onGalleryViewChanged,
+    required this.onImageGroupChanged,
     required this.onClearSearch,
     required this.onSelected,
   });
@@ -405,9 +435,14 @@ class _AssetListPane extends StatelessWidget {
   final List<AssetLibraryItem> assets;
   final String? selectedPath;
   final AssetLibraryKind? kind;
+  final AssetImageGroup? imageGroup;
+  final Map<AssetImageGroup, int> imageGroupCounts;
   final String query;
   final TextEditingController controller;
+  final bool galleryView;
   final ValueChanged<String> onQuery;
+  final ValueChanged<bool> onGalleryViewChanged;
+  final ValueChanged<AssetImageGroup?> onImageGroupChanged;
   final VoidCallback onClearSearch;
   final ValueChanged<AssetLibraryItem> onSelected;
 
@@ -419,7 +454,9 @@ class _AssetListPane extends StatelessWidget {
         onChanged: onQuery,
         style: Theme.of(context).textTheme.bodyLarge,
         decoration: InputDecoration(
-          prefixIcon: const Icon(Icons.search),
+          prefixIcon: const ExcludeSemantics(
+            child: IronIcon(IronIconKind.search, size: 20),
+          ),
           labelText: 'Search assets',
           hintText: 'Name or path',
           filled: true,
@@ -434,28 +471,80 @@ class _AssetListPane extends StatelessWidget {
               : IconButton(
                   tooltip: 'Clear search',
                   onPressed: onClearSearch,
-                  icon: const Icon(Icons.close),
+                  icon: const ExcludeSemantics(
+                    child: IronIcon(IronIconKind.close, size: 18),
+                  ),
                 ),
         ),
       ),
-      if (query.isNotEmpty && assets.isNotEmpty)
+      if (kind == AssetLibraryKind.images)
         Padding(
-          padding: const EdgeInsets.only(
-            top: IronSpacing.xs,
-            bottom: IronSpacing.s,
+          padding: const EdgeInsets.only(top: IronSpacing.s),
+          child: Wrap(
+            spacing: IronSpacing.s,
+            runSpacing: IronSpacing.xs,
+            children: [
+              ChoiceChip(
+                label: Text(
+                  'All images '
+                  '${imageGroupCounts.values.fold<int>(0, (sum, count) => sum + count)}',
+                ),
+                selected: imageGroup == null,
+                onSelected: (_) => onImageGroupChanged(null),
+              ),
+              for (final group in AssetImageGroup.values)
+                ChoiceChip(
+                  label: Text('${group.label} ${imageGroupCounts[group] ?? 0}'),
+                  selected: imageGroup == group,
+                  onSelected: imageGroupCounts[group] == 0
+                      ? null
+                      : (_) => onImageGroupChanged(group),
+                ),
+            ],
           ),
-          child: Align(
-            alignment: Alignment.centerLeft,
-            child: Text(
-              '${assets.length} ${assets.length == 1 ? 'match' : 'matches'}',
-              style: Theme.of(
-                context,
-              ).textTheme.bodySmall?.copyWith(color: IronColors.textMuted),
+        ),
+      Padding(
+        padding: const EdgeInsets.symmetric(vertical: IronSpacing.s),
+        child: Row(
+          children: [
+            Expanded(
+              child: Text(
+                query.isEmpty
+                    ? '${assets.length} assets'
+                    : '${assets.length} ${assets.length == 1 ? 'match' : 'matches'}',
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: IronColors.textMuted),
+              ),
             ),
-          ),
-        )
-      else
-        const SizedBox(height: IronSpacing.s),
+            SegmentedButton<bool>(
+              segments: const [
+                ButtonSegment(
+                  value: true,
+                  icon: ExcludeSemantics(
+                    child: IronIcon(IronIconKind.assetGrid, size: 18),
+                  ),
+                  label: Text('Gallery'),
+                ),
+                ButtonSegment(
+                  value: false,
+                  icon: ExcludeSemantics(
+                    child: IronIcon(IronIconKind.menu, size: 18),
+                  ),
+                  label: Text('List'),
+                ),
+              ],
+              selected: {galleryView},
+              onSelectionChanged: (selection) =>
+                  onGalleryViewChanged(selection.first),
+              style: const ButtonStyle(
+                minimumSize: WidgetStatePropertyAll(Size(0, 48)),
+                visualDensity: VisualDensity.compact,
+              ),
+            ),
+          ],
+        ),
+      ),
       Expanded(
         child: assets.isEmpty
             ? Column(
@@ -483,18 +572,18 @@ class _AssetListPane extends StatelessWidget {
                   ],
                 ],
               )
-            : kind == AssetLibraryKind.images
+            : galleryView
             ? GridView.builder(
                 gridDelegate: const SliverGridDelegateWithMaxCrossAxisExtent(
-                  maxCrossAxisExtent: 160,
-                  mainAxisExtent: 142,
+                  maxCrossAxisExtent: 168,
+                  mainAxisExtent: 176,
                   crossAxisSpacing: IronSpacing.s,
                   mainAxisSpacing: IronSpacing.s,
                 ),
                 itemCount: assets.length,
                 itemBuilder: (context, index) {
                   final asset = assets[index];
-                  return _ImageAssetTile(
+                  return _AssetGalleryTile(
                     asset: asset,
                     selected: asset.path == selectedPath,
                     onTap: () => onSelected(asset),
@@ -550,17 +639,21 @@ class _AssetListPane extends StatelessWidget {
                                     fit: BoxFit.contain,
                                     errorBuilder:
                                         (context, error, stackTrace) =>
-                                            const Icon(
-                                              Icons.broken_image_outlined,
-                                              color: IronColors.textMuted,
+                                            const ExcludeSemantics(
+                                              child: IronIcon(
+                                                IronIconKind.assetImage,
+                                                color: IronColors.textMuted,
+                                              ),
                                             ),
                                   ),
                                 ),
                               )
                             else
-                              Icon(
-                                asset.kind.icon,
-                                color: IronColors.textMuted,
+                              ExcludeSemantics(
+                                child: IronIcon(
+                                  _assetGalleryIcon(asset),
+                                  color: IronColors.textMuted,
+                                ),
                               ),
                             const SizedBox(width: IronSpacing.m),
                             Expanded(
@@ -604,8 +697,8 @@ class _AssetListPane extends StatelessWidget {
   );
 }
 
-class _ImageAssetTile extends StatelessWidget {
-  const _ImageAssetTile({
+class _AssetGalleryTile extends StatelessWidget {
+  const _AssetGalleryTile({
     required this.asset,
     required this.selected,
     required this.onTap,
@@ -619,51 +712,110 @@ class _ImageAssetTile extends StatelessWidget {
   Widget build(BuildContext context) => Semantics(
     button: true,
     selected: selected,
-    label: '${asset.name}, image',
+    label: '${asset.name}, ${asset.kind.label} asset',
     child: InkWell(
       onTap: onTap,
       borderRadius: BorderRadius.circular(IronRadius.small),
-      child: Padding(
-        padding: const EdgeInsets.all(IronSpacing.xs),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.stretch,
-          children: [
-            Expanded(
-              child: DecoratedBox(
-                decoration: BoxDecoration(
-                  color: IronColors.surfaceRaised,
-                  borderRadius: BorderRadius.circular(IronRadius.small),
-                ),
-                child: Padding(
-                  padding: const EdgeInsets.all(IronSpacing.xs),
-                  child: Image.asset(
-                    asset.path,
-                    cacheWidth: 280,
-                    fit: BoxFit.contain,
-                    errorBuilder: (context, error, stackTrace) => const Icon(
-                      Icons.broken_image_outlined,
-                      color: IronColors.textMuted,
-                    ),
-                  ),
+      child: Container(
+        decoration: BoxDecoration(
+          color: selected ? IronColors.surfaceRaised : IronColors.surface,
+          borderRadius: BorderRadius.circular(IronRadius.panel),
+          border: Border.all(
+            color: selected
+                ? IronColors.accent
+                : IronColors.border.withValues(alpha: 0.75),
+          ),
+        ),
+        child: Padding(
+          padding: const EdgeInsets.all(IronSpacing.s),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Expanded(
+                child: Center(
+                  child: asset.kind == AssetLibraryKind.images
+                      ? Image.asset(
+                          asset.path,
+                          cacheWidth: 280,
+                          fit: BoxFit.contain,
+                          excludeFromSemantics: true,
+                          errorBuilder: (context, error, stackTrace) =>
+                              const ExcludeSemantics(
+                                child: IronIcon(
+                                  IronIconKind.assetImage,
+                                  color: IronColors.textMuted,
+                                ),
+                              ),
+                        )
+                      : ExcludeSemantics(
+                          child: IronIcon(
+                            _assetGalleryIcon(asset),
+                            size: 48,
+                            color: selected
+                                ? IronColors.accentBright
+                                : IronColors.textMuted,
+                          ),
+                        ),
                 ),
               ),
-            ),
-            const SizedBox(height: IronSpacing.xs),
-            Text(
-              asset.name,
-              maxLines: 1,
-              overflow: TextOverflow.ellipsis,
-              style: Theme.of(context).textTheme.bodySmall?.copyWith(
-                color: selected ? IronColors.accentBright : IronColors.text,
-                fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+              const SizedBox(height: IronSpacing.s),
+              Text(
+                asset.name,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                  color: selected ? IronColors.accentBright : IronColors.text,
+                  fontWeight: selected ? FontWeight.w700 : FontWeight.w400,
+                ),
               ),
-            ),
-          ],
+              const SizedBox(height: IronSpacing.xs),
+              Text(
+                asset.kind.label,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: Theme.of(
+                  context,
+                ).textTheme.labelSmall?.copyWith(letterSpacing: 0.5),
+              ),
+            ],
+          ),
         ),
       ),
     ),
   );
 }
+
+IronIconKind _assetGalleryIcon(AssetLibraryItem asset) {
+  if (asset.kind != AssetLibraryKind.models) {
+    return _assetGalleryKindIcon(asset.kind);
+  }
+  final path = asset.path;
+  if (path.contains('bench') ||
+      path.contains('dumbbell') ||
+      path.contains('press') ||
+      path.contains('cable') ||
+      path.contains('gym')) {
+    return IronIconKind.assetEquipment;
+  }
+  if (path.contains('coach') || path.contains('player')) {
+    return IronIconKind.assetPerson;
+  }
+  if (path.contains('cardio')) return IronIconKind.assetCardio;
+  if (path.contains('arena')) return IronIconKind.assetArena;
+  if (path.contains('market')) return IronIconKind.assetMarket;
+  if (path.contains('mobility') || path.contains('recovery')) {
+    return IronIconKind.assetMobility;
+  }
+  return IronIconKind.assetEquipment;
+}
+
+IronIconKind _assetGalleryKindIcon(AssetLibraryKind kind) => switch (kind) {
+  AssetLibraryKind.models => IronIconKind.assetEquipment,
+  AssetLibraryKind.data => IronIconKind.assetData,
+  AssetLibraryKind.audio => IronIconKind.assetAudio,
+  AssetLibraryKind.images => IronIconKind.assetImage,
+  AssetLibraryKind.spritesheets => IronIconKind.assetSpritesheet,
+};
 
 String _formatByteSize(int byteSize) {
   if (byteSize < 1024) return '$byteSize B';
@@ -685,9 +837,14 @@ String _formatDuration(Duration duration) {
 }
 
 class _AssetDetailPane extends StatefulWidget {
-  const _AssetDetailPane({required this.asset, required this.emptyLabel});
+  const _AssetDetailPane({
+    required this.asset,
+    required this.emptyLabel,
+    required this.metadataCache,
+  });
   final AssetLibraryItem? asset;
   final String emptyLabel;
+  final Map<String, Future<AssetFileMetadata>> metadataCache;
 
   @override
   State<_AssetDetailPane> createState() => _AssetDetailPaneState();
@@ -712,7 +869,12 @@ class _AssetDetailPaneState extends State<_AssetDetailPane> {
   }
 
   void _updateAsset(AssetLibraryItem? asset) {
-    _metadata = asset == null ? null : AssetFileMetadata.load(asset);
+    _metadata = asset == null
+        ? null
+        : widget.metadataCache.putIfAbsent(
+            asset.path,
+            () => AssetFileMetadata.load(asset),
+          );
     _modelBounds = null;
   }
 
@@ -784,7 +946,9 @@ class _AssetDetailPaneState extends State<_AssetDetailPane> {
             IconButton(
               tooltip: 'Copy asset path',
               onPressed: () => _copyPath(selected.path),
-              icon: const Icon(Icons.copy_outlined),
+              icon: const ExcludeSemantics(
+                child: IronIcon(IronIconKind.copy, size: 20),
+              ),
             ),
           ],
         ),
@@ -796,10 +960,7 @@ class _AssetDetailPaneState extends State<_AssetDetailPane> {
               asset: selected,
               onBounds: _setModelBounds,
             ),
-            AssetLibraryKind.data => _JsonPreview(
-              key: ValueKey(selected.path),
-              asset: selected,
-            ),
+            AssetLibraryKind.data => const _DataPreview(),
             AssetLibraryKind.audio => _AudioPreview(
               key: ValueKey(selected.path),
               asset: selected,
@@ -841,7 +1002,6 @@ class _AssetDetailPaneState extends State<_AssetDetailPane> {
                   ),
                 if (metadata.audioDuration case final duration?)
                   detail('Duration ${_formatDuration(duration)}'),
-                if (metadata.jsonSummary case final summary?) detail(summary),
                 if (_modelBounds case final bounds?)
                   detail(
                     'Bounds ${bounds.x.toStringAsFixed(2)} x '
@@ -944,6 +1104,9 @@ class _ModelPreviewState extends State<_ModelPreview> {
     if (camera == null || turntable == null) {
       return const Center(child: CircularProgressIndicator());
     }
+    final pixelRatio = MediaQuery.devicePixelRatioOf(
+      context,
+    ).clamp(1.0, 1.5).toDouble();
     return Semantics(
       label:
           '3D preview of ${widget.asset.name}. Drag to rotate or use the rotate buttons.',
@@ -954,7 +1117,11 @@ class _ModelPreviewState extends State<_ModelPreview> {
           child: Stack(
             fit: StackFit.expand,
             children: [
-              SceneView(_scene, cameraBuilder: (_) => camera, pixelRatio: 1.5),
+              SceneView(
+                _scene,
+                cameraBuilder: (_) => camera,
+                pixelRatio: pixelRatio,
+              ),
               Positioned(
                 left: IronSpacing.m,
                 bottom: IronSpacing.m,
@@ -973,12 +1140,16 @@ class _ModelPreviewState extends State<_ModelPreview> {
                     IconButton(
                       tooltip: 'Rotate left',
                       onPressed: () => _rotateBy(-0.4),
-                      icon: const Icon(Icons.rotate_left),
+                      icon: const ExcludeSemantics(
+                        child: IronIcon(IronIconKind.rotateLeft, size: 20),
+                      ),
                     ),
                     IconButton(
                       tooltip: 'Rotate right',
                       onPressed: () => _rotateBy(0.4),
-                      icon: const Icon(Icons.rotate_right),
+                      icon: const ExcludeSemantics(
+                        child: IronIcon(IronIconKind.rotateRight, size: 20),
+                      ),
                     ),
                   ],
                 ),
@@ -991,46 +1162,28 @@ class _ModelPreviewState extends State<_ModelPreview> {
   }
 }
 
-class _JsonPreview extends StatefulWidget {
-  const _JsonPreview({super.key, required this.asset});
-  final AssetLibraryItem asset;
+class _DataPreview extends StatelessWidget {
+  const _DataPreview();
 
   @override
-  State<_JsonPreview> createState() => _JsonPreviewState();
-}
-
-class _JsonPreviewState extends State<_JsonPreview> {
-  late final Future<String> _contents = rootBundle
-      .loadString(widget.asset.path)
-      .then(
-        (raw) => const JsonEncoder.withIndent('  ').convert(jsonDecode(raw)),
-      );
-
-  @override
-  Widget build(BuildContext context) => FutureBuilder<String>(
-    future: _contents,
-    builder: (context, snapshot) {
-      if (snapshot.hasError) {
-        return Center(child: Text('Data preview failed: ${snapshot.error}'));
-      }
-      if (!snapshot.hasData) {
-        return const Center(child: CircularProgressIndicator());
-      }
-      return DecoratedBox(
-        decoration: const BoxDecoration(color: IronColors.surface),
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(IronSpacing.m),
-          child: SelectableText(
-            snapshot.requireData,
-            style: Theme.of(context).textTheme.bodySmall?.copyWith(
-              fontFamily: 'monospace',
-              height: 1.45,
-              color: IronColors.text,
+  Widget build(BuildContext context) => DecoratedBox(
+    decoration: const BoxDecoration(color: IronColors.surface),
+    child: Center(
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const ExcludeSemantics(
+            child: IronIcon(
+              IronIconKind.assetData,
+              size: 48,
+              color: IronColors.textMuted,
             ),
           ),
-        ),
-      );
-    },
+          const SizedBox(height: IronSpacing.m),
+          Text('Game data', style: Theme.of(context).textTheme.titleMedium),
+        ],
+      ),
+    ),
   );
 }
 
@@ -1050,7 +1203,9 @@ class _ImagePreview extends StatelessWidget {
           child: IconButton.filledTonal(
             tooltip: 'Open full-screen preview',
             onPressed: () => _openFullScreen(context),
-            icon: const Icon(Icons.fullscreen),
+            icon: const ExcludeSemantics(
+              child: IronIcon(IronIconKind.fullscreen, size: 20),
+            ),
           ),
         ),
       ],
@@ -1099,7 +1254,9 @@ class _ImagePreview extends StatelessWidget {
                   IconButton(
                     tooltip: 'Close full-screen preview',
                     onPressed: () => Navigator.of(dialogContext).pop(),
-                    icon: const Icon(Icons.close),
+                    icon: const ExcludeSemantics(
+                      child: IronIcon(IronIconKind.close, size: 20),
+                    ),
                   ),
                 ],
               ),
@@ -1176,16 +1333,22 @@ class _AudioPreviewState extends State<_AudioPreview> {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(
-            Icons.graphic_eq,
-            size: 48,
-            color: IronColors.accentBright,
-            semanticLabel: 'Audio file',
+          const ExcludeSemantics(
+            child: IronIcon(
+              IronIconKind.assetAudio,
+              size: 48,
+              color: IronColors.accentBright,
+            ),
           ),
           const SizedBox(height: IronSpacing.m),
           FilledButton.icon(
             onPressed: _togglePlayback,
-            icon: Icon(_playing ? Icons.stop : Icons.play_arrow),
+            icon: ExcludeSemantics(
+              child: IronIcon(
+                _playing ? IronIconKind.stop : IronIconKind.play,
+                size: 18,
+              ),
+            ),
             label: Text(_playing ? 'STOP PREVIEW' : 'PLAY PREVIEW'),
           ),
           if (_error != null) ...[

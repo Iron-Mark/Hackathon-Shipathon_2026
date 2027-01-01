@@ -1,9 +1,10 @@
-import 'dart:convert';
 import 'dart:typed_data';
 
+import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/features/assets/asset_catalog_screen.dart';
+import 'package:iron_ascent/features/shared/icons.dart';
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -37,6 +38,80 @@ void main() {
     },
   );
 
+  test('image filters separate branding from demo screenshots', () async {
+    final images = (await AssetLibrary.load()).where(
+      (asset) => asset.kind == AssetLibraryKind.images,
+    );
+
+    expect(
+      images.where((asset) => AssetImageGroup.branding.includes(asset)),
+      hasLength(36),
+    );
+    expect(
+      images.where((asset) => AssetImageGroup.screenshots.includes(asset)),
+      hasLength(16),
+    );
+  });
+
+  testWidgets('defers previews until an asset is selected', (tester) async {
+    await tester.pumpWidget(const MaterialApp(home: AssetCatalogScreen()));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Select an asset to preview.'), findsOneWidget);
+    expect(find.text('Reading asset details...'), findsNothing);
+  });
+
+  testWidgets('renders the custom asset icon family', (tester) async {
+    const kinds = [
+      IronIconKind.assetGrid,
+      IronIconKind.assetEquipment,
+      IronIconKind.assetPerson,
+      IronIconKind.assetCardio,
+      IronIconKind.assetArena,
+      IronIconKind.assetMarket,
+      IronIconKind.assetMobility,
+      IronIconKind.assetData,
+      IronIconKind.assetAudio,
+      IronIconKind.assetImage,
+      IronIconKind.assetSpritesheet,
+      IronIconKind.search,
+      IronIconKind.close,
+      IronIconKind.copy,
+      IronIconKind.rotateLeft,
+      IronIconKind.rotateRight,
+      IronIconKind.fullscreen,
+      IronIconKind.play,
+      IronIconKind.stop,
+      IronIconKind.settings,
+      IronIconKind.inventory,
+      IronIconKind.pause,
+      IronIconKind.info,
+      IronIconKind.decrease,
+      IronIconKind.increase,
+      IronIconKind.save,
+      IronIconKind.basket,
+      IronIconKind.circle,
+      IronIconKind.radio,
+      IronIconKind.location,
+      IronIconKind.chevronDown,
+    ];
+
+    await tester.pumpWidget(
+      MaterialApp(
+        home: Scaffold(
+          body: Wrap(
+            children: [
+              for (final kind in kinds)
+                ExcludeSemantics(child: IronIcon(kind, size: 48)),
+            ],
+          ),
+        ),
+      ),
+    );
+
+    expect(tester.takeException(), isNull);
+  });
+
   test('reports WAV file size and duration', () async {
     final bytes = _waveFixture();
     final metadata = await AssetFileMetadata.load(
@@ -48,17 +123,14 @@ void main() {
     expect(metadata.audioDuration, const Duration(seconds: 1));
   });
 
-  test('summarizes JSON objects for the inspector', () async {
-    final bytes = Uint8List.fromList(
-      utf8.encode('{"name":"bench","levels":[1,2]}'),
-    );
+  test('reads game-data file size without parsing JSON contents', () async {
+    final bytes = Uint8List.fromList('not JSON'.codeUnits);
     final metadata = await AssetFileMetadata.load(
       const AssetLibraryItem('assets/data/example.json', AssetLibraryKind.data),
       bundle: _MemoryAssetBundle(bytes),
     );
 
     expect(metadata.byteSize, bytes.length);
-    expect(metadata.jsonSummary, 'Object with 2 fields');
   });
 
   test('reads image dimensions from the bundled favicon', () async {

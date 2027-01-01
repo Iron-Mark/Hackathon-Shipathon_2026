@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import '../../app/app.dart';
 import '../../app/theme.dart';
 import '../../application/game_session.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 class MainMenuScreen extends StatefulWidget {
@@ -13,12 +14,17 @@ class MainMenuScreen extends StatefulWidget {
 }
 
 class _MainMenuScreenState extends State<MainMenuScreen> {
+  GameSession? _session;
   bool _autoStarted = false;
 
   @override
   void didChangeDependencies() {
     super.didChangeDependencies();
     final scope = GameScope.of(context);
+    if (!identical(_session, scope.session)) {
+      _session?.removeListener(_onSessionReady);
+      _session = scope.session;
+    }
     if (!scope.embed.autoResume || _autoStarted) return;
     // Embedded hosts and watchdog reloads skip the title: continue the save
     // or start fresh, once.
@@ -45,15 +51,13 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
 
   @override
   void dispose() {
-    GameScope.sessionOf(context).removeListener(_onSessionReady);
+    _session?.removeListener(_onSessionReady);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final session = GameScope.sessionOf(context);
-    final text = Theme.of(context).textTheme;
-    final compact = IronBreakpoints.isCompact(context);
     return Scaffold(
       body: Container(
         decoration: const BoxDecoration(
@@ -64,44 +68,91 @@ class _MainMenuScreenState extends State<MainMenuScreen> {
           ),
         ),
         child: SafeArea(
-          child: Center(
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(IronSpacing.xl),
-              child: ConstrainedBox(
-                constraints: const BoxConstraints(maxWidth: 420),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    Container(
-                      height: 4,
-                      width: 72,
-                      color: IronColors.accent,
-                      margin: const EdgeInsets.only(bottom: IronSpacing.m),
-                    ),
-                    Text(
-                      'IRON ASCENT',
-                      style: compact ? text.headlineMedium : text.displayLarge,
-                    ),
-                    const SizedBox(height: IronSpacing.xs),
-                    Text(
-                      'Learn fitness by playing it.',
-                      style: text.bodyLarge?.copyWith(
-                        color: IronColors.textMuted,
-                      ),
-                    ),
-                    const SizedBox(height: IronSpacing.xxl),
-                    ListenableBuilder(
-                      listenable: session,
-                      builder: (context, _) => _MenuBody(session: session),
-                    ),
-                  ],
+          child: LayoutBuilder(
+            builder: (context, constraints) {
+              final compact = constraints.maxWidth < IronBreakpoints.compact;
+              final intro = _MenuIntro(compact: compact);
+              final menu = ListenableBuilder(
+                listenable: session,
+                builder: (context, _) => _MenuBody(session: session),
+              );
+              return Center(
+                child: SingleChildScrollView(
+                  padding: EdgeInsets.all(
+                    compact ? IronSpacing.l : IronSpacing.xxl,
+                  ),
+                  child: ConstrainedBox(
+                    constraints: BoxConstraints(maxWidth: compact ? 420 : 960),
+                    child: compact
+                        ? Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              intro,
+                              const SizedBox(height: IronSpacing.xxl),
+                              menu,
+                            ],
+                          )
+                        : Row(
+                            crossAxisAlignment: CrossAxisAlignment.center,
+                            children: [
+                              Expanded(flex: 5, child: intro),
+                              const SizedBox(width: IronSpacing.xxl),
+                              Expanded(flex: 4, child: menu),
+                            ],
+                          ),
+                  ),
                 ),
-              ),
-            ),
+              );
+            },
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MenuIntro extends StatelessWidget {
+  const _MenuIntro({required this.compact});
+
+  final bool compact;
+
+  @override
+  Widget build(BuildContext context) {
+    final text = Theme.of(context).textTheme;
+    final markSize = compact ? 144.0 : 224.0;
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Image.asset(
+          'web/icons/Icon-512.png',
+          width: markSize,
+          height: markSize,
+          excludeFromSemantics: true,
+        ),
+        const SizedBox(height: IronSpacing.xl),
+        Container(
+          height: 4,
+          width: 72,
+          decoration: BoxDecoration(
+            color: IronColors.accent,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(height: IronSpacing.m),
+        Text(
+          'IRON\nASCENT',
+          style: text.headlineMedium?.copyWith(
+            fontSize: compact ? 40 : 56,
+            height: 0.96,
+            letterSpacing: compact ? 2 : 3.2,
+          ),
+        ),
+        const SizedBox(height: IronSpacing.s),
+        Text(
+          'Learn fitness by playing it.',
+          style: text.bodyLarge?.copyWith(color: IronColors.textMuted),
+        ),
+      ],
     );
   }
 }
@@ -114,18 +165,16 @@ class _MenuBody extends StatelessWidget {
   Widget build(BuildContext context) {
     switch (session.phase) {
       case SessionPhase.loading:
-        return const IronPanel(
-          child: Row(
-            children: [
-              SizedBox(
-                width: 20,
-                height: 20,
-                child: CircularProgressIndicator(strokeWidth: 2),
-              ),
-              SizedBox(width: IronSpacing.m),
-              Text('Loading gym content...'),
-            ],
-          ),
+        return const Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            SizedBox(
+              width: 220,
+              child: LinearProgressIndicator(color: IronColors.accent),
+            ),
+            SizedBox(height: IronSpacing.m),
+            Text('Preparing the gym...'),
+          ],
         );
       case SessionPhase.contentError:
         return IronPanel(
@@ -137,8 +186,9 @@ class _MenuBody extends StatelessWidget {
               const SizedBox(height: IronSpacing.s),
               Text(
                 session.contentError ?? '',
-                style: Theme.of(context).textTheme.bodySmall
-                    ?.copyWith(color: IronColors.textMuted),
+                style: Theme.of(
+                  context,
+                ).textTheme.bodySmall?.copyWith(color: IronColors.textMuted),
               ),
               const SizedBox(height: IronSpacing.m),
               FilledButton(
@@ -196,13 +246,17 @@ class _MenuBody extends StatelessWidget {
                 OutlinedButton.icon(
                   onPressed: () =>
                       Navigator.of(context).pushNamed(Routes.settings),
-                  icon: const Icon(Icons.settings_outlined, size: 18),
+                  icon: const ExcludeSemantics(
+                    child: IronIcon(IronIconKind.settings, size: 18),
+                  ),
                   label: const Text('SETTINGS'),
                 ),
                 OutlinedButton.icon(
                   onPressed: () =>
                       Navigator.of(context).pushNamed(Routes.assets),
-                  icon: const Icon(Icons.inventory_2_outlined, size: 18),
+                  icon: const ExcludeSemantics(
+                    child: IronIcon(IronIconKind.inventory, size: 18),
+                  ),
                   label: const Text('ASSET LIBRARY'),
                 ),
               ],
@@ -214,7 +268,7 @@ class _MenuBody extends StatelessWidget {
             ),
             const SizedBox(height: IronSpacing.xl),
             Text(
-              'Build Your First Chest Day',
+              'First quest: build a chest day.',
               textAlign: TextAlign.center,
               style: Theme.of(context).textTheme.labelSmall,
             ),

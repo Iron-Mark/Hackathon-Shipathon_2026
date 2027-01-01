@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../application/game_session.dart';
 import '../../data/content_repository.dart';
 import '../../domain/content.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 class MapPreviewScreen extends StatefulWidget {
@@ -147,7 +148,7 @@ class _DistrictTile extends StatelessWidget {
                     borderRadius: BorderRadius.circular(IronRadius.small),
                   ),
                   child: ExcludeSemantics(
-                    child: Icon(
+                    child: IronIcon(
                       _districtIcon(district.id),
                       size: 24,
                       color: active
@@ -190,13 +191,13 @@ class _DistrictTile extends StatelessWidget {
   }
 }
 
-IconData _districtIcon(String id) => switch (id) {
-  'hypertrophy_gym' => Icons.fitness_center,
-  'strength_yard' => Icons.sports,
-  'cardio_run' => Icons.directions_run,
-  'mobility_temple' => Icons.accessibility_new,
-  'recovery_house' => Icons.spa,
-  'macro_market' => Icons.restaurant,
-  'arena' => Icons.emoji_events_outlined,
-  _ => Icons.place_outlined,
+IronIconKind _districtIcon(String id) => switch (id) {
+  'hypertrophy_gym' => IronIconKind.assetEquipment,
+  'strength_yard' => IronIconKind.press,
+  'cardio_run' => IronIconKind.assetCardio,
+  'mobility_temple' => IronIconKind.assetMobility,
+  'recovery_house' => IronIconKind.recovery,
+  'macro_market' => IronIconKind.assetMarket,
+  'arena' => IronIconKind.assetArena,
+  _ => IronIconKind.location,
 };

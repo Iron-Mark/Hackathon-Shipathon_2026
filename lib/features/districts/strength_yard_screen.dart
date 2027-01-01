@@ -5,6 +5,7 @@ import '../../app/theme.dart';
 import '../../application/game_session.dart';
 import '../../domain/campaign.dart';
 import '../../domain/districts/strength_yard_rules.dart';
+import '../shared/icons.dart';
 import '../shared/widgets.dart';
 
 class StrengthYardScreen extends StatefulWidget {
@@ -205,7 +206,9 @@ class _StrengthYardScreenState extends State<StrengthYardScreen> {
                           onPressed: canSave
                               ? () => _changeLoad(lift, -1)
                               : null,
-                          icon: const Icon(Icons.remove),
+                          icon: const ExcludeSemantics(
+                            child: IronIcon(IronIconKind.decrease),
+                          ),
                         ),
                         const SizedBox(width: IronSpacing.l),
                         Semantics(
@@ -228,7 +231,9 @@ class _StrengthYardScreenState extends State<StrengthYardScreen> {
                           onPressed: canSave
                               ? () => _changeLoad(lift, 1)
                               : null,
-                          icon: const Icon(Icons.add),
+                          icon: const ExcludeSemantics(
+                            child: IronIcon(IronIconKind.increase),
+                          ),
                         ),
                       ],
                     ),
@@ -259,7 +264,9 @@ class _StrengthYardScreenState extends State<StrengthYardScreen> {
                           onPressed: canSave && _reps > 1
                               ? () => setState(() => _reps--)
                               : null,
-                          icon: const Icon(Icons.remove),
+                          icon: const ExcludeSemantics(
+                            child: IronIcon(IronIconKind.decrease),
+                          ),
                         ),
                         SizedBox(
                           width: 36,
@@ -275,14 +282,18 @@ class _StrengthYardScreenState extends State<StrengthYardScreen> {
                               canSave && _reps < StrengthYardRules.maxReps
                               ? () => setState(() => _reps++)
                               : null,
-                          icon: const Icon(Icons.add),
+                          icon: const ExcludeSemantics(
+                            child: IronIcon(IronIconKind.increase),
+                          ),
                         ),
                       ],
                     ),
                     const SizedBox(height: IronSpacing.m),
                     FilledButton.icon(
                       onPressed: canSave ? () => _logSet(lift) : null,
-                      icon: const Icon(Icons.check),
+                      icon: const ExcludeSemantics(
+                        child: IronIcon(IronIconKind.check),
+                      ),
                       label: const Text('LOG WORKING SET'),
                     ),
                   ],

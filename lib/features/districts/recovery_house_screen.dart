@@ -248,7 +248,9 @@ class _RecoveryHouseScreenState extends State<RecoveryHouseScreen> {
                   const SizedBox(height: IronSpacing.m),
                   FilledButton.icon(
                     onPressed: canSave ? _save : null,
-                    icon: const Icon(Icons.save_outlined),
+                    icon: const ExcludeSemantics(
+                      child: IronIcon(IronIconKind.save),
+                    ),
                     label: const Text('SAVE TODAY’S CHECK-IN'),
                   ),
                   if (_savedToday) ...[
