@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/features/settings/settings_screen.dart';
 
@@ -10,6 +11,10 @@ void main() {
   testWidgets('restore validates first and requires confirmation', (
     tester,
   ) async {
+    tester.view.physicalSize = const Size(1280, 1100);
+    tester.view.devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
+
     final session = await buildTestSession();
     await tester.pumpWidget(wrap(session, const SettingsScreen()));
     await tester.ensureVisible(find.text('RESTORE SAVE'));

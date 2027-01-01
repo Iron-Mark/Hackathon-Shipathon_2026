@@ -148,13 +148,14 @@ class RevenueCatMonetizationService extends MonetizationService {
     required this.apiKey,
     this.entitlementId = 'supporter',
     SharedPreferencesAsync? preferences,
-  }) : _prefs = preferences ?? SharedPreferencesAsync();
+  }) : _preferences = preferences;
 
   static const cacheKey = 'iron_ascent.entitlement.premium';
 
   final String apiKey;
   final String entitlementId;
-  final SharedPreferencesAsync _prefs;
+  final SharedPreferencesAsync? _preferences;
+  SharedPreferencesAsync get _prefs => _preferences ?? SharedPreferencesAsync();
   EntitlementState _state = const EntitlementState(loading: true);
   Package? _package;
 

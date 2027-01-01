@@ -37,8 +37,8 @@ void main() {
     expect(find.textContaining('No game save is available'), findsOneWidget);
 
     repository.allowLoad.complete();
-    await tester.pumpAndSettle();
     await initialization;
+    await tester.pumpAndSettle();
 
     expect(session.phase, SessionPhase.menu);
     expect(find.text('Strength · 190 kg'), findsOneWidget);
