@@ -35,13 +35,14 @@ class IronBreakpoints {
 }
 
 ThemeData buildIronTheme() {
+  const errorColor = Color(0xFFD9645A);
   const scheme = ColorScheme.dark(
     primary: IronColors.accent,
     onPrimary: Colors.white,
     secondary: IronColors.accentBright,
     surface: IronColors.surface,
     onSurface: IronColors.text,
-    error: Color(0xFFD9645A),
+    error: errorColor,
   );
   final base = ThemeData(
     useMaterial3: true,
@@ -152,11 +153,11 @@ ThemeData buildIronTheme() {
       ),
       errorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(IronRadius.small),
-        borderSide: const BorderSide(color: scheme.error),
+        borderSide: const BorderSide(color: errorColor),
       ),
       focusedErrorBorder: OutlineInputBorder(
         borderRadius: BorderRadius.circular(IronRadius.small),
-        borderSide: const BorderSide(color: scheme.error, width: 2),
+        borderSide: const BorderSide(color: errorColor, width: 2),
       ),
     ),
     switchTheme: SwitchThemeData(
