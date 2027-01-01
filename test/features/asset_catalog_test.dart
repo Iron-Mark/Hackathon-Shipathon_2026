@@ -6,6 +6,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:iron_ascent/features/assets/asset_catalog_screen.dart';
 
 void main() {
+  TestWidgetsFlutterBinding.ensureInitialized();
+
   test(
     'asset library includes each source category and reports no sheets',
     () async {
