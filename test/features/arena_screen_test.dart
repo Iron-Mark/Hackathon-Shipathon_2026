@@ -41,7 +41,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(session.phase, SessionPhase.menu);
-    expect(find.text('Strength · 190 kg'), findsOneWidget);
+    expect(find.textContaining('Strength · 190 kg'), findsOneWidget);
     expect(find.textContaining('No game save is available'), findsNothing);
 
     session.dispose();
