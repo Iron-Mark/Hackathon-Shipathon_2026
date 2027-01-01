@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 
 import '../application/game_session.dart';
 import '../domain/content.dart';
+import '../features/assets/asset_catalog_screen.dart';
 import '../features/codex/codex_screen.dart';
 import '../features/districts/arena_screen.dart';
 import '../features/districts/cardio_run_screen.dart';
@@ -28,6 +29,7 @@ class Routes {
   static const menu = '/';
   static const game = '/game';
   static const codex = '/codex';
+  static const assets = '/assets';
   static const quests = '/quests';
   static const session = '/session';
   static const training = '/training';
@@ -115,6 +117,7 @@ class IronAscentApp extends StatelessWidget {
           routes: {
             Routes.menu: (_) => const MainMenuScreen(),
             Routes.codex: (_) => const CodexScreen(),
+            Routes.assets: (_) => const AssetCatalogScreen(),
             Routes.quests: (_) => const QuestLogScreen(),
             Routes.session: (_) => const SessionBuilderScreen(),
             Routes.map: (_) => const MapPreviewScreen(),

@@ -213,7 +213,9 @@ class _TrainingScreenState extends State<TrainingScreen>
         onKeyEvent: _onKey,
         child: GestureDetector(
           behavior: HitTestBehavior.opaque,
-          onTapDown: (_) => _phase == _Phase.complete ? null : _press(),
+          onTap: () {
+            if (_phase != _Phase.complete) _press();
+          },
           child: SafeArea(
             child: Center(
               child: ConstrainedBox(

@@ -137,8 +137,8 @@ class _DistrictTile extends StatelessWidget {
             child: Row(
               children: [
                 Container(
-                  width: 44,
-                  height: 44,
+                  width: 48,
+                  height: 48,
                   alignment: Alignment.center,
                   decoration: BoxDecoration(
                     color: active
@@ -146,10 +146,13 @@ class _DistrictTile extends StatelessWidget {
                         : IronColors.surfaceRaised,
                     borderRadius: BorderRadius.circular(IronRadius.small),
                   ),
-                  child: Text(
-                    district.name.substring(0, 1),
-                    style: text.titleLarge?.copyWith(
-                      color: active ? IronColors.accentBright : IronColors.text,
+                  child: ExcludeSemantics(
+                    child: Icon(
+                      _districtIcon(district.id),
+                      size: 24,
+                      color: active
+                          ? IronColors.accentBright
+                          : IronColors.textMuted,
                     ),
                   ),
                 ),
@@ -186,3 +189,14 @@ class _DistrictTile extends StatelessWidget {
     );
   }
 }
+
+IconData _districtIcon(String id) => switch (id) {
+  'hypertrophy_gym' => Icons.fitness_center,
+  'strength_yard' => Icons.sports,
+  'cardio_run' => Icons.directions_run,
+  'mobility_temple' => Icons.accessibility_new,
+  'recovery_house' => Icons.spa,
+  'macro_market' => Icons.restaurant,
+  'arena' => Icons.emoji_events_outlined,
+  _ => Icons.place_outlined,
+};

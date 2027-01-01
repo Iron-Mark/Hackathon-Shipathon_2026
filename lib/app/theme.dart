@@ -123,6 +123,42 @@ ThemeData buildIronTheme() {
         minimumSize: const Size(48, 44),
       ),
     ),
+    iconButtonTheme: IconButtonThemeData(
+      style: IconButton.styleFrom(
+        foregroundColor: IronColors.text,
+        minimumSize: const Size(48, 48),
+      ),
+    ),
+    inputDecorationTheme: InputDecorationTheme(
+      filled: true,
+      fillColor: IronColors.surfaceRaised,
+      contentPadding: const EdgeInsets.symmetric(
+        horizontal: IronSpacing.m,
+        vertical: IronSpacing.m,
+      ),
+      labelStyle: const TextStyle(color: IronColors.textMuted),
+      hintStyle: const TextStyle(color: IronColors.textMuted),
+      border: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: IronColors.border),
+      ),
+      enabledBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: IronColors.border),
+      ),
+      focusedBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: IronColors.accentBright, width: 2),
+      ),
+      errorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: scheme.error),
+      ),
+      focusedErrorBorder: OutlineInputBorder(
+        borderRadius: BorderRadius.circular(IronRadius.small),
+        borderSide: const BorderSide(color: scheme.error, width: 2),
+      ),
+    ),
     switchTheme: SwitchThemeData(
       thumbColor: WidgetStateProperty.resolveWith(
         (s) => s.contains(WidgetState.selected)

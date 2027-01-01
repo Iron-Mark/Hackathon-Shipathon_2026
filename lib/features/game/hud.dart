@@ -169,16 +169,11 @@ class ConditionPanel extends StatelessWidget {
             ],
           ),
           const SizedBox(width: IronSpacing.s),
-          Semantics(
-            button: true,
-            label: 'Menu',
-            child: InkWell(
-              onTap: onMenu,
-              borderRadius: BorderRadius.circular(IronRadius.small),
-              child: const Padding(
-                padding: EdgeInsets.all(IronSpacing.s),
-                child: IronIcon(IronIconKind.menu, size: 22),
-              ),
+          IconButton(
+            tooltip: 'Pause menu',
+            onPressed: onMenu,
+            icon: const ExcludeSemantics(
+              child: IronIcon(IronIconKind.menu, size: 22),
             ),
           ),
         ],
