@@ -28,9 +28,10 @@ live in pure Dart (`lib/domain`), frame state lives in the game runtime
 
 ## Development
 
-Flutter **3.47.2** (stable). Web needs no flags; native platforms use Flutter
-GPU (enabled in the Android manifest and iOS/macOS `Info.plist`; pass
-`--enable-flutter-gpu` when running on desktop).
+The project requires Flutter **3.47.2** or later. Web release builds use
+Flutter **3.50.0** for content-hashed PWA assets. `flutter run -d chrome` needs
+no flags; native platforms use Flutter GPU (enabled in the Android manifest
+and iOS/macOS `Info.plist`; pass `--enable-flutter-gpu` when running on desktop).
 
 ```sh
 flutter pub get

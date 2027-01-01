@@ -3,7 +3,7 @@
 # stable release, then produce the static web bundle in build/web.
 set -euo pipefail
 
-FLUTTER_VERSION="${FLUTTER_VERSION:-3.47.2}"
+FLUTTER_VERSION="${FLUTTER_VERSION:-3.50.0}"
 FLUTTER_HOME="${FLUTTER_HOME:-$HOME/flutter}"
 
 if [ ! -x "$FLUTTER_HOME/bin/flutter" ]; then
@@ -25,7 +25,8 @@ if [ -n "${REVENUECAT_API_KEY:-}" ]; then
   DEFINES+=(--dart-define="REVENUECAT_API_KEY=${REVENUECAT_API_KEY}")
   DEFINES+=(--dart-define="REVENUECAT_ENTITLEMENT=${REVENUECAT_ENTITLEMENT:-supporter}")
 fi
-flutter build web --release "${DEFINES[@]}"
+flutter build web --release --web-content-hash --no-web-resources-cdn "${DEFINES[@]}"
+node tool/build_web_pwa.mjs
 
 # Publish the demo deck next to the game at /demo/.
 mkdir -p build/web/demo
