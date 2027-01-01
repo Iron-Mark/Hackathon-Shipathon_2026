@@ -745,6 +745,8 @@ Cloud Backend
 
 Do not build cloud sync during the first vertical slice unless the hackathon absolutely requires it.
 
+The first release stays local-first and supports manual JSON export and restore. Do not add accounts or network calls for save backups.
+
 ---
 
 # 15. Repository Layer

@@ -1,4 +1,5 @@
 // Persistent gameplay state. Pure Dart, immutable value objects.
+import 'campaign.dart';
 
 class PlayerCondition {
   PlayerCondition({int hydration = 80, int fatigue = 10})
@@ -76,11 +77,15 @@ class PlayerProfile {
     Set<String> unlockedCodexIds = const {},
     Set<String> unlockedKnowledgeIds = const {},
     Map<String, QuestProgress> questProgress = const {},
+    Map<String, String> districtRecords = const {},
+    CampaignProgress? campaign,
   }) : condition = condition ?? PlayerCondition(),
        discoveredExerciseIds = Set.unmodifiable(discoveredExerciseIds),
        unlockedCodexIds = Set.unmodifiable(unlockedCodexIds),
        unlockedKnowledgeIds = Set.unmodifiable(unlockedKnowledgeIds),
-       questProgress = Map.unmodifiable(questProgress);
+       questProgress = Map.unmodifiable(questProgress),
+       districtRecords = Map.unmodifiable(districtRecords),
+       campaign = campaign ?? CampaignProgress.empty;
 
   final String playerId;
   final int xp;
@@ -90,6 +95,8 @@ class PlayerProfile {
       unlockedCodexIds,
       unlockedKnowledgeIds;
   final Map<String, QuestProgress> questProgress;
+  final Map<String, String> districtRecords;
+  final CampaignProgress campaign;
 
   bool hasDiscovered(String exerciseId) =>
       discoveredExerciseIds.contains(exerciseId);
@@ -101,6 +108,8 @@ class PlayerProfile {
     Set<String>? unlockedCodexIds,
     Set<String>? unlockedKnowledgeIds,
     Map<String, QuestProgress>? questProgress,
+    Map<String, String>? districtRecords,
+    CampaignProgress? campaign,
   }) => PlayerProfile(
     playerId: playerId,
     xp: xp ?? this.xp,
@@ -109,6 +118,8 @@ class PlayerProfile {
     unlockedCodexIds: unlockedCodexIds ?? this.unlockedCodexIds,
     unlockedKnowledgeIds: unlockedKnowledgeIds ?? this.unlockedKnowledgeIds,
     questProgress: questProgress ?? this.questProgress,
+    districtRecords: districtRecords ?? this.districtRecords,
+    campaign: campaign ?? this.campaign,
   );
 }
 
@@ -164,18 +175,24 @@ class SaveGame {
     required this.player,
     required this.settings,
     required this.selection,
+    this.activeDistrictId = 'hypertrophy_gym',
     this.schemaVersion = currentSchemaVersion,
   });
 
-  static const currentSchemaVersion = 1;
+  static const currentSchemaVersion = 3;
 
   /// Canonical new-game state (Systems & Data section 65).
   factory SaveGame.newGame(
     String questId, {
     GameSettings settings = const GameSettings(),
+    DateTime? now,
   }) => SaveGame(
     player: PlayerProfile(
       questProgress: {questId: QuestProgress(questId: questId)},
+      campaign: CampaignRules.initial(
+        now: now,
+        visitedDistrictIds: const {'hypertrophy_gym'},
+      ),
     ),
     settings: settings,
     selection: WorkoutSelection(),
@@ -185,16 +202,19 @@ class SaveGame {
   final PlayerProfile player;
   final GameSettings settings;
   final WorkoutSelection selection;
+  final String activeDistrictId;
 
   SaveGame copyWith({
     PlayerProfile? player,
     GameSettings? settings,
     WorkoutSelection? selection,
+    String? activeDistrictId,
   }) => SaveGame(
     schemaVersion: schemaVersion,
     player: player ?? this.player,
     settings: settings ?? this.settings,
     selection: selection ?? this.selection,
+    activeDistrictId: activeDistrictId ?? this.activeDistrictId,
   );
 }
 

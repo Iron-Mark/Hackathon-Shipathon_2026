@@ -121,12 +121,11 @@ Any future real-world training recommendations should include sensible limitatio
 
 **Flutter-first, cross-platform.**
 
-Target order:
+Initial targets:
 
-1. **Android / iOS**
-2. **Web**
-3. **Windows / macOS**
-4. Other platforms later if viable
+1. **Web, Android, and iOS**
+2. **Windows / macOS**
+3. Other platforms later if viable
 
 ### Recommended technical split
 

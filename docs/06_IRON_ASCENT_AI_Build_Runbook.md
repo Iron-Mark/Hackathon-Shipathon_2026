@@ -1445,20 +1445,27 @@ If any required step fails, the vertical slice is not done.
 
 ---
 
-# 48. What to Do After MVP
+# 48. What to Do After the Current Product Slice
 
-Only after the vertical slice is stable:
+The product now has six districts, local save backups, and a web build. Close
+release-readiness gaps before adding backend features.
 
-1. fix highest-impact UX issues
-2. improve art
-3. improve animation
-4. add Strength Yard
-5. expand exercises
-6. add broader progression
-7. add backend competition
-8. add real-world workout bridge
+1. Keep the existing Vercel deployment and RevenueCat Test Store. Do not add
+   real payments, new paid services, or app-store publishing without approval.
+   The documented Vercel Pro seat may still incur an account-level charge.
+2. Verify installable PWA use on iOS and Android, then provide an Android
+   preview APK. A stable APK release needs an owner-managed signing key.
+3. Test the main player journey on web and mobile with real players. Do not
+   collect health details or personal data in feedback.
+4. Ask a qualified fitness professional to review exercise, nutrition,
+   recovery, and injury-risk guidance before broad release.
+5. Verify local backup export and restore, save migration, and recovery from
+   storage errors in CI.
+6. Document data collection before adding analytics. Keep analytics disabled
+   until the notice matches the actual service behavior.
 
-Do not skip directly to step 4 while the MVP is fragile.
+Do not add accounts, cloud saves, or online competition without a new product
+decision.
 
 ---
 
@@ -1478,11 +1485,11 @@ Do not broaden the roadmap.
 
 # 50. Final Execution Contract
 
-The agent's job is not to "make a fitness RPG."
+The agent's job is not to expand the product without a reason.
 
 The job is:
 
-> **Build the exact IRON ASCENT chest-day vertical slice described by the six project documents, verify it end-to-end, and stop when the MVP acceptance gate passes.**
+> **Maintain the current local-first IRON ASCENT product, keep real payments and new paid services out of scope, and verify web and mobile release paths before claiming they are ready.**
 
 The success metric is not lines of code.
 

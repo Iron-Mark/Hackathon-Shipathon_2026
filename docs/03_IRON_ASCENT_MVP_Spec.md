@@ -217,8 +217,9 @@ For the MVP:
 
 ## Primary targets
 
-- Android
 - Web
+- Android
+- iOS
 
 ## Architecture compatibility
 

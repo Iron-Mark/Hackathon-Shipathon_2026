@@ -1,0 +1,17 @@
+{
+  "id": "cardio_run",
+  "name": "Cardio Run",
+  "sceneAsset": "assets/models/district_cardio_run.glb",
+  "spawn": { "x": 7.5, "y": 0, "z": 10.0 },
+  "bounds": { "minX": 0.5, "maxX": 14.5, "minZ": 0.5, "maxZ": 11.5 },
+  "stationIds": ["interval_deck", "cardio_water", "cardio_recovery"],
+  "npcIds": [],
+  "interactables": [
+    { "id": "interval_deck", "name": "Interval Deck", "type": "district_activity", "targetId": "cardio_run", "asset": "activity_marker", "x": 7.5, "z": 8.0, "width": 1.2, "depth": 0.8, "interactionRadius": 2.0, "trainingEnabled": false },
+    { "id": "cardio_water", "name": "Hydration Checkpoint", "type": "water_station", "targetId": "water_station", "asset": "water_station", "x": 13.0, "z": 9.0, "width": 0.8, "depth": 0.8, "interactionRadius": 1.8, "trainingEnabled": false },
+    { "id": "cardio_recovery", "name": "Cooldown Mat", "type": "recovery_mat", "targetId": "recovery_mat", "asset": "recovery_mat", "x": 2.0, "z": 9.0, "width": 1.2, "depth": 1.8, "interactionRadius": 1.9, "trainingEnabled": false, "solid": false }
+  ],
+  "colliders": [],
+  "previews": [],
+  "leagues": ["Endurance"]
+}

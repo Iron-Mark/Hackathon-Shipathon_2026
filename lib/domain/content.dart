@@ -182,6 +182,7 @@ class InteractableDefinition extends ColliderDefinition {
           'exercise_station',
           'water_station',
           'recovery_mat',
+          'district_activity',
         ].contains(type) ||
         !interactionRadius.isFinite ||
         interactionRadius <= 0) {
@@ -196,6 +197,7 @@ class InteractableDefinition extends ColliderDefinition {
   bool get isExerciseStation => type == 'exercise_station';
   bool get isWaterStation => type == 'water_station';
   bool get isRecoveryMat => type == 'recovery_mat';
+  bool get isDistrictActivity => type == 'district_activity';
 }
 
 class DistrictDefinition {

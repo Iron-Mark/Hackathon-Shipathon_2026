@@ -1,0 +1,17 @@
+{
+  "id": "arena",
+  "name": "Arena",
+  "sceneAsset": "assets/models/district_arena.glb",
+  "spawn": { "x": 7.5, "y": 0, "z": 10.0 },
+  "bounds": { "minX": 0.5, "maxX": 14.5, "minZ": 0.5, "maxZ": 11.5 },
+  "stationIds": ["arena_board", "arena_water", "arena_recovery"],
+  "npcIds": [],
+  "interactables": [
+    { "id": "arena_board", "name": "Competition Board", "type": "district_activity", "targetId": "arena", "asset": "activity_marker", "x": 7.5, "z": 6.6, "width": 1.2, "depth": 0.8, "interactionRadius": 2.0, "trainingEnabled": false },
+    { "id": "arena_water", "name": "Hydration Station", "type": "water_station", "targetId": "water_station", "asset": "water_station", "x": 13.0, "z": 9.0, "width": 0.8, "depth": 0.8, "interactionRadius": 1.8, "trainingEnabled": false },
+    { "id": "arena_recovery", "name": "Cooldown Mat", "type": "recovery_mat", "targetId": "recovery_mat", "asset": "recovery_mat", "x": 2.0, "z": 9.0, "width": 1.2, "depth": 1.8, "interactionRadius": 1.9, "trainingEnabled": false, "solid": false }
+  ],
+  "colliders": [],
+  "previews": [],
+  "leagues": ["Physique", "Strength", "Endurance", "Hybrid", "Wellness"]
+}

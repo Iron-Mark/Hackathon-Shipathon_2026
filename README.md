@@ -13,12 +13,16 @@ live in pure Dart (`lib/domain`), frame state lives in the game runtime
 - [x] Flutter bootstrap (routing, theme, flutter_scene asset hook)
 - [x] Structured content (exercises, quest, district, coach, knowledge) + parsing/validation tests
 - [x] Domain rules: discovery, Codex, session validation, training formulas, quest engine, recovery, XP/levels
-- [x] Local-first save with schemaVersion, New Game / Continue / Reset
+- [x] Local-first save with schemaVersion, New Game / Continue / Reset, and
+  manual JSON backup export / restore
 - [x] Generated original low-poly model kit (`tool/assets/generate_models.dart`) and audio cues (`tool/assets/generate_audio.dart`)
 - [x] 3D Hypertrophy Gym: player, coach, three stations, water station, recovery mat, signage, lighting, shadows
 - [x] Movement (WASD / arrows / virtual joystick), follow camera, collision, one contextual interaction prompt
 - [x] Coach dialogue, exercise inspection + discovery, Session Builder, five-rep training minigame, condition changes, recovery, idempotent quest completion
-- [x] Product surfaces: main menu, HUD, Quest Log, Codex, Session Builder, Iron Map preview, Arena preview, Settings, Supporter (RevenueCat adapter, safe when unconfigured)
+- [x] Six playable districts with campaign progression, local records, and
+  touch controls
+- [x] Product surfaces: main menu, HUD, Quest Log, Codex, Session Builder,
+  Iron Map, Settings, and a refusal-only Supporter screen
 - [x] Accessibility: keyboard navigation, touch controls, scalable text, reduced motion (slower training window), labelled status
 - [x] Unit + widget tests; manual end-to-end pass on web (expanded and compact layouts) including restart → Continue
 
@@ -45,9 +49,23 @@ flutter run --dart-define=REVENUECAT_API_KEY=<public sdk key> \
             --dart-define=REVENUECAT_ENTITLEMENT=supporter
 ```
 
-Without a key the store refuses payments and the game stays fully playable.
-On Vercel the key is supplied by the `REVENUECAT_API_KEY` project env var (a
-`test_…` Test Store key today; swap in platform keys before a store release).
+On Vercel, the optional `REVENUECAT_API_KEY` project env var accepts only
+`test_` Test Store keys. Live platform keys are ignored, and the game stays
+fully playable without real payments.
+
+## Android preview APK
+
+Run **Android preview APK** from GitHub Actions (`workflow_dispatch`) and download
+the `iron-ascent-android-preview-only` artifact. It is debug-signed for preview;
+the CI signing key is not stable between runs, so uninstall before installing a
+new build. This is not a store release.
+
+## Install on mobile
+
+- **Android:** open the Vercel app in Chrome and choose **Install app**.
+- **iOS:** open the Vercel app in Safari, tap **Share**, then choose **Add to Home Screen**.
+
+The PWA uses the same web deployment and does not require an app-store account.
 
 ## Shipaton Manila mini-hackathon entry
 

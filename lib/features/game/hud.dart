@@ -66,7 +66,7 @@ class QuestTracker extends StatelessWidget {
                 Expanded(
                   child: Text(
                     progress.state == QuestState.available
-                        ? 'HYPERTROPHY GYM'
+                        ? session.activeDistrict.name.toUpperCase()
                         : quest.title.toUpperCase(),
                     style: text.labelSmall?.copyWith(
                       color: IronColors.accentBright,

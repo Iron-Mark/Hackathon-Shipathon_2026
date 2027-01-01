@@ -57,6 +57,24 @@ void main() {
       expect(find.text('1 / 3'), findsOneWidget);
     });
 
+    testWidgets(
+      'quest tracker names the active district before the quest starts',
+      (tester) async {
+        final session = await buildTestSession();
+        await tester.runAsync(() => session.travelToDistrict('cardio_run'));
+        await tester.pumpWidget(
+          wrap(
+            session,
+            Scaffold(
+              body: QuestTracker(session: session, onOpenSessionBuilder: () {}),
+            ),
+          ),
+        );
+        expect(find.text('CARDIO RUN'), findsOneWidget);
+        expect(find.text('Talk to the Hypertrophy Coach'), findsOneWidget);
+      },
+    );
+
     testWidgets('interaction prompt shows one contextual action', (
       tester,
     ) async {
