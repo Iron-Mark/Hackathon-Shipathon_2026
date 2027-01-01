@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto';
-import { readdir, readFile, stat, writeFile } from 'node:fs/promises';
+import { copyFile, readdir, readFile, stat, writeFile } from 'node:fs/promises';
 import { resolve, sep } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -50,7 +50,7 @@ export async function buildWebPwa(webRoot) {
     throw new Error('Unsupported or empty Flutter precache_manifest.json');
   }
 
-  const entries = [...manifest.entries].sort((a, b) => a.url.localeCompare(b.url));
+  let entries = [...manifest.entries].sort((a, b) => a.url.localeCompare(b.url));
   const listedUrls = new Set();
   for (const entry of entries) {
     if (
@@ -120,6 +120,44 @@ export async function buildWebPwa(webRoot) {
   }
   if (![...listedUrls].some((url) => /^assets\/flutter_scene_generated\/.*\.fsceneb$/i.test(url))) {
     throw new Error('Precache manifest has no generated Flutter scene assets');
+  }
+
+  const revenueCatAsset =
+    'assets/packages/purchases_flutter/assets/web/purchases_js_hybrid_mappings.js';
+  if (!entries.some((entry) => entry.url === revenueCatAsset)) {
+    const hashedRevenueCatAssets = entries.filter(
+      (entry) =>
+        entry.urlHashed &&
+        /^assets\/packages\/purchases_flutter\/assets\/web\/purchases_js_hybrid_mappings\.[a-f0-9]{8}\.js$/i.test(
+          entry.url,
+        ),
+    );
+    if (hashedRevenueCatAssets.length !== 1) {
+      throw new Error('Precache manifest has no unique hashed RevenueCat web SDK');
+    }
+
+    const [hashedAsset] = hashedRevenueCatAssets;
+    const aliasPath = resolveManifestPath(root, revenueCatAsset);
+    await copyFile(resolveManifestPath(root, hashedAsset.url), aliasPath);
+    const [aliasContents, aliasStat] = await Promise.all([
+      readFile(aliasPath),
+      stat(aliasPath),
+    ]);
+    if (
+      aliasStat.size !== hashedAsset.size ||
+      sha256(aliasContents) !== hashedAsset.hash.toLowerCase()
+    ) {
+      throw new Error('Unhashed RevenueCat web SDK alias does not match its source');
+    }
+
+    entries = entries
+      .map((entry) =>
+        entry.url === hashedAsset.url
+          ? { ...entry, url: revenueCatAsset, urlHashed: false }
+          : entry,
+      )
+      .sort((a, b) => a.url.localeCompare(b.url));
+    manifest.entries = entries;
   }
 
   const entriesJson = JSON.stringify(entries.map(({ url, hash }) => ({ url, hash })));
