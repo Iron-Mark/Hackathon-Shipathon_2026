@@ -5,6 +5,7 @@ import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
 import 'package:flutter/foundation.dart';
+import 'package:flutter/services.dart';
 
 import '../application/game_session.dart';
 import '../domain/events.dart';
@@ -30,9 +31,16 @@ class AudioService {
 
   final double Function() _volume;
   final List<AudioPlayer> _pool = [];
+  final Map<String, Future<Uint8List>> _audioAssets = {};
   AudioPlayer? _ambience;
   StreamSubscription<GameEvent>? _events;
   bool _disabled = false;
+
+  Future<Uint8List> _loadAudioAsset(String asset) =>
+      _audioAssets.putIfAbsent(asset, () async {
+        final data = await rootBundle.load('assets/$asset');
+        return data.buffer.asUint8List(data.offsetInBytes, data.lengthInBytes);
+      });
 
   /// Plays cues for the events a session emits.
   void bind(GameSession session) {
@@ -68,7 +76,10 @@ class AudioService {
           : _pool.removeAt(0);
       _pool.add(player);
       await player.stop();
-      await player.play(AssetSource(sound.asset), volume: volume * 0.8);
+      await player.play(
+        BytesSource(await _loadAudioAsset(sound.asset), mimeType: 'audio/wav'),
+        volume: volume * 0.8,
+      );
     } catch (e) {
       debugPrint('audio unavailable: $e');
       _disabled = true;
@@ -82,7 +93,10 @@ class AudioService {
       final player = AudioPlayer()..setReleaseMode(ReleaseMode.loop);
       _ambience = player;
       await player.play(
-        AssetSource('audio/ambience.wav'),
+        BytesSource(
+          await _loadAudioAsset('audio/ambience.wav'),
+          mimeType: 'audio/wav',
+        ),
         volume: volume * 0.35,
       );
     } catch (e) {

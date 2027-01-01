@@ -6,6 +6,7 @@ import 'package:iron_ascent/features/game/hud.dart';
 import 'package:iron_ascent/features/quests/quest_log_screen.dart';
 import 'package:iron_ascent/features/session/session_builder_screen.dart';
 import 'package:iron_ascent/features/settings/settings_screen.dart';
+import 'package:iron_ascent/features/shared/widgets.dart';
 import 'package:iron_ascent/features/training/training_screen.dart';
 
 import '../support/test_app.dart';
@@ -95,6 +96,31 @@ void main() {
       );
       expect(find.text('HYPERTROPHY COACH'), findsOneWidget);
       expect(find.text('Talk'), findsOneWidget);
+    });
+
+    testWidgets('touch control hint stays readable over the game scene', (
+      tester,
+    ) async {
+      final session = await buildTestSession();
+      await tester.pumpWidget(
+        wrap(
+          session,
+          Scaffold(
+            body: InteractionPrompt(
+              target: null,
+              discovered: false,
+              controlHints: true,
+              touch: true,
+            ),
+          ),
+        ),
+      );
+
+      expect(
+        find.text('Move with the joystick. Approach equipment to interact.'),
+        findsOneWidget,
+      );
+      expect(tester.widget<IronPanel>(find.byType(IronPanel)).opacity, 1);
     });
   });
 

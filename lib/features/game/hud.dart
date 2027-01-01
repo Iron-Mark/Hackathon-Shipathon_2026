@@ -204,11 +204,18 @@ class InteractionPrompt extends StatelessWidget {
     final text = Theme.of(context).textTheme;
     if (t == null) {
       if (!controlHints) return const SizedBox.shrink();
-      return Text(
-        touch
-            ? 'Move with the joystick. Approach equipment to interact.'
-            : 'WASD / Arrows to move   ·   E to interact   ·   Esc for menu',
-        style: text.labelSmall,
+      return IronPanel(
+        opacity: 1,
+        padding: const EdgeInsets.symmetric(
+          horizontal: IronSpacing.m,
+          vertical: IronSpacing.s,
+        ),
+        child: Text(
+          touch
+              ? 'Move with the joystick. Approach equipment to interact.'
+              : 'WASD / Arrows to move   ·   E to interact   ·   Esc for menu',
+          style: text.labelSmall,
+        ),
       );
     }
     final action = t.isNpc
