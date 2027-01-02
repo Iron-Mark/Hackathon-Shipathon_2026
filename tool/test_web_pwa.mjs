@@ -137,12 +137,29 @@ async function main() {
       cacheEntry('icons/Icon-192.png', 'icon 192'),
       cacheEntry('icons/Icon-512.png', 'icon 512'),
       cacheEntry('main.dart.js', 'compiled Flutter entrypoint', true),
+      cacheEntry(
+        'assets/packages/purchases_flutter/assets/web/purchases_js_hybrid_mappings.js',
+        'RevenueCat hybrid mappings',
+        true,
+      ),
       cacheEntry('assets/assets/data/quests.json', '{"quest":"start"}', true),
       cacheEntry('assets/assets/models/player.glb', 'glb model', true),
       cacheEntry('assets/flutter_scene_generated/scene.test.2893c73f.fsceneb', 'scene bytes', true),
       cacheEntry('canvaskit/canvaskit.js', 'local CanvasKit js'),
       cacheEntry('canvaskit/canvaskit.wasm', 'local CanvasKit wasm'),
     ];
+    const revenueCatAssetPath =
+      'assets/packages/purchases_flutter/assets/web/purchases_js_hybrid_mappings.js';
+    const revenueCatAsset = entries.find((entry) =>
+      entry.url.startsWith(
+        'assets/packages/purchases_flutter/assets/web/purchases_js_hybrid_mappings.',
+      ),
+    );
+    const workerEntries = entries.map((entry) =>
+      entry === revenueCatAsset
+        ? { ...entry, url: revenueCatAssetPath, urlHashed: false }
+        : entry,
+    );
 
     await writeFixture(fixtureRoot, entries);
     await writeFile(
@@ -152,6 +169,18 @@ async function main() {
     const first = await buildWebPwa(fixtureRoot);
     const workerPath = resolve(fixtureRoot, 'service-worker.js');
     const firstWorker = await readFile(workerPath, 'utf8');
+    assert.equal(
+      await readFile(resolve(fixtureRoot, revenueCatAssetPath), 'utf8'),
+      'RevenueCat hybrid mappings',
+    );
+    assert.match(
+      firstWorker,
+      /assets\/packages\/purchases_flutter\/assets\/web\/purchases_js_hybrid_mappings\.js/,
+    );
+    assert.doesNotMatch(
+      firstWorker,
+      /purchases_js_hybrid_mappings\.[a-f0-9]{8}\.js/i,
+    );
     assert.match(firstWorker, /assets\/assets\/data\//);
     assert.match(firstWorker, /assets\/assets\/models\//);
     assert.match(firstWorker, /assets\/flutter_scene_generated\//);
@@ -173,7 +202,7 @@ async function main() {
     await writeFixture(fixtureRoot, entries);
     await buildWebPwa(fixtureRoot);
     const worker = await readFile(workerPath, 'utf8');
-    const context = makeWorkerContext(worker, entries);
+    const context = makeWorkerContext(worker, workerEntries);
     const install = context.dispatch('install');
     await Promise.all(install.pending);
     assert.equal((await context.caches.keys()).includes(first.cacheName), true);
@@ -198,6 +227,15 @@ async function main() {
       url: `https://app.test/game/${asset.url}`,
     });
     assert.equal(await (await modelRequest.response).text(), 'glb model');
+    const revenueCatRequest = context.dispatch('fetch', {
+      method: 'GET',
+      mode: 'cors',
+      url: `https://app.test/game/${revenueCatAssetPath}`,
+    });
+    assert.equal(
+      await (await revenueCatRequest.response).text(),
+      'RevenueCat hybrid mappings',
+    );
     assert.equal(context.fetchCount(), requestsBeforeOffline);
     const modelCache = context.storedCaches.get(first.cacheName);
     modelCache.delete(`https://app.test/game/${asset.url}`);
@@ -209,7 +247,7 @@ async function main() {
     assert.equal((await missingAsset.response).status, 503);
     assert.equal(context.fetchCount(), requestsBeforeOffline);
 
-    const corrupt = makeWorkerContext(worker, entries, {
+    const corrupt = makeWorkerContext(worker, workerEntries, {
       corruptUrl: entries.find((entry) => entry.url.includes('/models/')).url,
     });
     const failedInstall = corrupt.dispatch('install');
